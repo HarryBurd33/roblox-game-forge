@@ -30,6 +30,8 @@ for line in sys.stdin:
    if mode=='invalid':v={'tools':'not a list'}
    if mode=='pages':
     v={'tools':[{'name':n} for n in names[:3]],'nextCursor':'second'} if not m['params'].get('cursor') else {'tools':[{'name':n} for n in names[3:]]}
+  if mode=='invalid_server' and method=='initialize':v['serverInfo']=None
+  if mode=='invalid_cursor' and method=='tools/list':v['nextCursor']=False
   r={'jsonrpc':'2.0','id':m['id'],'result':v}
  if mode=='notifications':print('synthetic diagnostic');print(json.dumps({'jsonrpc':'2.0','method':'notifications/tools/list_changed'}))
  print(json.dumps(r),flush=True)
@@ -84,6 +86,14 @@ class ProbeTests(unittest.TestCase):
 
     def test_malformed_tools_is_failure(self):
         self.assertEqual(self.run_fake('invalid')['error'], 'invalid_tools_list')
+
+    def test_malformed_server_info_returns_failure_report(self):
+        value = self.run_fake('invalid_server')
+        self.assertEqual(value['status'], 'connection_failed')
+        self.assertFalse(value['initialized'])
+
+    def test_malformed_cursor_is_not_a_complete_listing(self):
+        self.assertEqual(self.run_fake('invalid_cursor')['error'], 'invalid_tool_pagination')
 
     def test_missing_executable_is_failure(self):
         value = probe_module.probe(['/definitely-missing-game-forge-probe'], timeout=1)
