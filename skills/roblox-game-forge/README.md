@@ -10,7 +10,11 @@ For live building, use Roblox Studio, an MCP-compatible AI host with a working S
 
 ## Install for any local Codex chat
 
-Ask Codex: “Use $skill-installer to install https://github.com/HarryBurd33/roblox-game-forge/tree/main/skills/roblox-game-forge.” The installer places the complete folder in your user-level skills directory (normally `~/.codex/skills/roblox-game-forge/`) so it can be used across local projects and chats. It should be available on your next turn; restart Codex if it does not appear. Do not overwrite a customized copy blindly.
+Ask Codex to install the skill with this prompt.
+
+> Use $skill-installer to install <https://github.com/HarryBurd33/roblox-game-forge/tree/main/skills/roblox-game-forge>
+
+The installer places the complete folder in your user-level skills directory (normally `~/.codex/skills/roblox-game-forge/`) so it can be used across local projects and chats. It should be available on your next turn; restart Codex if it does not appear. Do not overwrite a customized copy blindly.
 
 For project-only setup, copy the complete folder into `.agents/skills/roblox-game-forge/` in the selected project. Preserve all relative resource paths. Installation on one computer does not install it on other devices or cloud hosts. Studio connection setup is separate.
 

@@ -110,9 +110,12 @@ def probe(command=None, timeout=15, retries=0):
         result = client.request('initialize', {'protocolVersion': '2024-11-05',
                                 'capabilities': {},
                                 'clientInfo': {'name': 'roblox-game-forge-probe', 'version': '0.1.1'}})
+        server = result.get('serverInfo')
+        if not isinstance(server, dict):
+            raise ProbeError('invalid_server_info')
         report['initialized'] = True
         report['protocol_version'] = result.get('protocolVersion')
-        report['server'] = {k: result.get('serverInfo', {}).get(k) for k in ('name', 'version')}
+        report['server'] = {k: server.get(k) for k in ('name', 'version')}
         client.send({'jsonrpc': '2.0', 'method': 'notifications/initialized'})
         tools = []
         for attempt in range(retries + 1):
@@ -123,8 +126,8 @@ def probe(command=None, timeout=15, retries=0):
             tools.extend(entries)
             cursor = page.get('nextCursor')
             seen = set()
-            while cursor:
-                if not isinstance(cursor, str) or cursor in seen:
+            while cursor is not None:
+                if not isinstance(cursor, str) or not cursor or cursor in seen:
                     raise ProbeError('invalid_tool_pagination')
                 seen.add(cursor)
                 page = client.request('tools/list', {'cursor': cursor})
