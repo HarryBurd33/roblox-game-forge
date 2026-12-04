@@ -108,6 +108,10 @@ any requested media. Apply the appropriate free production tools to optional wor
 Read game-forge/monetization.json for this project's optional Robux offer ideas.
 Refine the benefits around real game content and the owner's constraints. Keep
 sample prices local until actual products and the target experience are agreed.
+For a nonempty shop, implement the selected gameplay rewards. Compose the game,
+run studio.py shop --project THIS_GAME playtest --open, and
+inspect its receipt and the actual in-game reward. Follow docs/shop-playtest.md.
+Use the linked local vault when sourcing suitable models, art and sound.
 Use the skill's game-craft reference when tuning player decisions and retesting
 the visible cue and the server outcome after a repair.
 
@@ -420,7 +424,7 @@ def launch_command(args):
         command.append("Use the Roblox Game Forge skill. Read the game brief and intake in this project. "
                        "Follow the Forge pipeline through a playable build, a playtest with actual input, independent "
                        "first-time review, fixes, save/reopen and local delivery. Refine the saved Robux offer "
-                       "recommendations for this game. Use free assets. Keep the work local.")
+                       "recommendations for this game, build the selected perks and run the Studio shop playtest. Use free assets. Keep the work local.")
     if args.dry_run:
         print(json.dumps({"cwd": str(root), "executable_found": bool(executable), "preflight_argv": login,
                           "argv": command, "omit_from_environment": sorted(CODEX_ENV_OMIT)}, indent=2))
@@ -443,6 +447,32 @@ def launch_command(args):
     if args.build:
         monetization.ensure_plan(records, intake)
     return subprocess.run(command, cwd=root, env=environment).returncode
+
+
+def selected_shop_offers(records, intake):
+    plan = monetization.ensure_plan(records, intake)
+    if not plain_file(plan):
+        raise StudioError("Expected a regular local monetization plan.")
+    data = monetization.validate_draft(json.loads(plan.read_text(encoding="utf-8")))
+    _, free_only, excluded_kinds = monetization.purchase_constraints(intake["idea"], intake["requirements"])
+    if free_only or data["status"] == "free_only":
+        if data["offers"]:
+            raise StudioError("The frozen free-only brief conflicts with the offer draft.")
+        return []
+    offers = data["offers"]
+    if any(offer["kind"] in excluded_kinds for offer in offers):
+        raise StudioError("An offer type conflicts with the frozen game brief.")
+    selection = records / "shop-selection.json"
+    if not os.path.lexists(selection):
+        return offers
+    if not plain_file(selection):
+        raise StudioError("Expected a regular shop-selection.json file.")
+    ids = json.loads(selection.read_text(encoding="utf-8"))
+    by_id = {offer["id"]: offer for offer in offers}
+    if (not isinstance(ids, list) or any(not isinstance(i, str) or i not in by_id for i in ids)
+            or len(set(ids)) != len(ids)):
+        raise StudioError("shop-selection.json must list distinct IDs in the current offer draft.")
+    return [by_id[i] for i in ids]
 
 
 def launch_place(records, result, reopen):
@@ -499,6 +529,12 @@ def start_project(args):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["shop"]:
+        if __package__:
+            from . import shop_playtest
+        else:
+            import shop_playtest
+        return shop_playtest.main(argv[1:])
     if argv[:1] == ["release"]:
         if __package__:
             from . import release
@@ -509,6 +545,7 @@ def main(argv=None):
         return monetization.main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("shop", help="Build and playtest the Studio shop with simulated purchases")
     commands.add_parser("release", help="Review the exact candidate before a public launch or update")
     commands.add_parser("offers", help="Plan or inspect optional Robux recommendations for a game")
     new = commands.add_parser("new", help="Create a new project without overwriting an existing folder")

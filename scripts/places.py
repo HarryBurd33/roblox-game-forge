@@ -1,5 +1,6 @@
 """Compose an identity-marked local Studio place from editable game source."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -104,7 +105,45 @@ def embed(folder, parent, side):
     return count
 
 
-def compose(project, records):
+def offer_catalog_source(offers):
+    catalog = json.dumps(offers, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    delimiter = "="
+    while "]" + delimiter + "]" in catalog:
+        delimiter += "="
+    return 'return game:GetService("HttpService"):JSONDecode([' + delimiter + '[' + catalog + ']' + delimiter + '])'
+
+
+def embed_offer_shop(parent, side, offers):
+    # Inject into the generated place only. User-authored files remain editable and independent.
+    if not offers or side == "shared":
+        return 0
+    namespace = "ForgeOfferShop"
+    for name in parent.findall("./Item/Properties/string[@name='Name']"):
+        if name.text and name.text.casefold() == namespace.casefold():
+            raise ValueError(f"src/{side}/{namespace} collides with the generated Studio shop.")
+    folder, _ = item(parent, "Folder", namespace)
+    kit = Path(__file__).resolve().parents[1] / "kits" / namespace
+    filename, kind, name = ("Shop.client.luau", "LocalScript", "Shop") if side == "client" else (
+        "ShopService.server.luau", "Script", "ShopService")
+    _, props = item(folder, kind, name)
+    ET.SubElement(props, "ProtectedString", name="Source").text = (kit / filename).read_text(encoding="utf-8")
+    if side == "client":
+        return 1
+    _, props = item(folder, "ModuleScript", "OfferCatalog")
+    ET.SubElement(props, "ProtectedString", name="Source").text = offer_catalog_source(offers)
+    return 2
+
+
+def compose(project, records, *, shop_offers=None):
+    if shop_offers is None:
+        shop_offers = []
+        if os.path.lexists(records / "requirements.json"):
+            if __package__:
+                from . import studio
+            else:
+                import studio
+            project, records, intake = studio.project_paths(project)
+            shop_offers = studio.selected_shop_offers(records, intake)
     marker = identity(records)
     root = ET.Element("roblox", version="4")
     workspace, _ = item(root, "Workspace", "Workspace")
@@ -115,9 +154,11 @@ def compose(project, records):
     destinations = [("server", root, "ServerScriptService"),
                     ("shared", root, "ReplicatedStorage"), ("client", player, "StarterPlayerScripts")]
     scripts = 0
+    shop_scripts = 0
     for side, parent, service in destinations:
         node, _ = item(parent, service, service)
         scripts += embed(owned_dir(src / side, create=True), node, side)
+        shop_scripts += embed_offer_shop(node, side, shop_offers)
     ET.indent(root)
     revision_id = hashlib.sha256(ET.tostring(root, encoding="utf-8")).hexdigest()[:20]
     ET.SubElement(revision, "string", name="Value").text = revision_id
@@ -128,7 +169,8 @@ def compose(project, records):
         if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
             raise ValueError(f"Studio or another writer changed {path.name}. Preserve that edit. "
                              "Use a new source revision or save the edited place under another name.")
-    return {"place": str(path), "marker": marker, "revision": revision_id, "scripts": scripts}
+    return {"place": str(path), "marker": marker, "revision": revision_id, "scripts": scripts,
+            "shop_scripts": shop_scripts, "shop_offers": [offer["id"] for offer in shop_offers]}
 
 
 def open_place(path):

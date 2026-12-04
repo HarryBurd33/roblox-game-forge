@@ -1,9 +1,9 @@
 ---
 name: roblox-game-forge
-description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, local launch media, Robux offer design, and public release policy review. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
+description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, local launch media, Studio shop building and purchase playtests, and public release policy review. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Roblox Game Forge
@@ -38,7 +38,7 @@ Keep confirmed decisions, proposed defaults, unresolved questions, and deferred 
 
 Summarize the living brief, the first playable slice, later scope, and any actual blocker. Link each requirement ID to an observable acceptance check and intended implementation location. Define a start state, player action, visible result, win/completion or repeat cycle, and applicable failure/restart path. Preserve explicit quantities, exclusions, device targets, and zero budgets. Unknown is different from zero or none.
 
-Use the [game design and playtest guide](references/game-craft.md) to identify the first meaningful player decision and what observation would lead you to change it. Read the automatically generated Robux offer draft, reconcile it with the full brief, and adapt its benefits and sample prices to the actual game. Respect an explicit free-only design throughout. See [offers and public releases](references/release-and-offers.md).
+Use the [game design and playtest guide](references/game-craft.md) to identify the first meaningful player decision and what observation would lead you to change it. Read the automatically generated Robux offer draft, reconcile it with the full brief, and adapt its benefits and sample prices to the actual game. Respect an explicit free-only design throughout. For an active shop, implement the selected perks and connect them to the generated Studio storefront. Keep the sample catalog in sync with the build. See [offers and public releases](references/release-and-offers.md).
 
 Scope by playable experience: e.g., one rescue encounter proving a cooperative mechanic before a whole island. Do not silently reduce a requested ten-stage obby to two stages; use incremental milestones and retain the full accepted ten-stage target. Resolve material design conflicts before affected implementation. No approval pause is needed for already-authorized routine work.
 
@@ -48,11 +48,13 @@ Inspect the project's hierarchy, source, sync ownership, and dirty/unsaved work.
 
 Implement the smallest slice, then extend it through manageable increments. Use [engineering and playtesting](references/build-and-test.md) for proportional client/server, multiplayer, persistence, device, performance, and asset handling. Use current official API documentation for uncertain Luau/engine behavior. Edit the persistent Edit model deliberately; runtime Client/Server test changes may disappear on stop. Read back changed source/instances and inspect tool errors before moving on.
 
-Use original placeholders to prove mechanics. Find no-cost candidates, verify rights for the intended use, inspect imported models before Play, and exercise a small import before a batch. Track source, rights, format, cost, target and runtime evidence. Use the [production workflow](references/production.md) for asset discovery and integration. Asset uploads are separate external actions and require current authority for their exact scope. Reconcile uncertain outcomes before retrying. Keep purchases separate from game and offer design. Any request to prepare for public access, update a public place or broaden its audience triggers the public release review below.
+Use original placeholders to prove mechanics. Consult the linked local vault using the checkout’s `scripts/vault_assets.py search` where relevant. Use `describe` for file and license evidence, including linked dependencies. Find no-cost candidates, verify rights for the intended use, inspect imported models before Play, and exercise a small import before a batch. Track source, rights, format, cost, target and runtime evidence. Use the [production workflow](references/production.md) for asset discovery and integration. Asset uploads are separate external actions and require current authority for their exact scope. Reconcile uncertain outcomes before retrying. Keep purchases separate from game and offer design. Any request to prepare for public access, update a public place or broaden its audience triggers the public release review below.
 
 ## 5. Test the actual experience and repair defects
 
 Run the gameplay loop in the intended Studio place using actual player input where supported. Observe visuals and inspect both client/server output. Verify objective, reward, failure/restart, and repeat behavior. A script compile, a clean console, a screenshot, or setting the win variable directly is insufficient. Direct assertions can supplement gameplay, never replace it.
+
+For every build with selected offers, automatically run the [Studio shop playtest](references/release-and-offers.md) on the exact composed revision. Verify one-time ownership, repeatable grants, cancellation and duplicate receipts through the rendered shop and the server state. Exercise each selected reward during gameplay. Report each unimplemented benefit as a preview and each unavailable live check as pending.
 
 Run brief-relevant checks: mobile/touch or controller UI and controls; two-client cooperation/competition and authority; save/rejoin and failure handling for persistence; representative performance measurements. Mark unsupported/unrun checks explicitly. Emulation does not prove real device performance. Use the exact test record/evidence rules in [engineering and playtesting](references/build-and-test.md).
 
