@@ -1,0 +1,5 @@
+# Keep the verified Studio place and its embedded Luau sources byte-stable on Windows.
+*.rbxlx text eol=lf
+*.luau text eol=lf
+*.glb binary
+*.jpg binary
