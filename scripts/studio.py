@@ -20,9 +20,11 @@ from uuid import uuid4
 if __package__:
     from .studio_assets import CATALOG, discovery_links
     from .places import compose, request_open, stage_place
+    from . import monetization
 else:
     from studio_assets import CATALOG, discovery_links
     from places import compose, request_open, stage_place
+    import monetization
 
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "skills" / "roblox-game-forge" / "templates"
@@ -102,6 +104,18 @@ Verify the returned workspace marker and revision in Edit. Test with player inpu
 and ask a separate, uncoached agent to try the playable if available. After fixes,
 repeat affected tests and reopen the file. Deliver a playable place, evidence and
 any requested media. Apply the appropriate free production tools to optional work.
+
+Read game-forge/monetization.json for this project's optional Robux offer ideas.
+Refine the benefits around real game content and the owner's constraints. Keep
+sample prices local until actual products and the target experience are agreed.
+Use the skill's game-craft reference when tuning player decisions and retesting
+the visible cue and the server outcome after a repair.
+
+For any request to publish, make public, update a public game or expand its
+audience, use the installed skill's public-release workflow. From the Forge
+checkout use studio.py release --project THIS_GAME init --place RELATIVE_PLACE,
+prepare the evidence and run preflight for this exact candidate immediately
+before the public handoff. A blocked or unavailable check stops that handoff.
 """
 
 
@@ -166,6 +180,8 @@ def project_files(data):
         "unavailable, prepare editable source and record the live check that remains.\n\n"
     )
     records = {name: template(source) for name, source in RECORD_TEMPLATES.items()}
+    offers = monetization.draft_for_idea(data["idea"], data["requirements"])
+    records[monetization.PLAN_FILE] = json.dumps(offers, ensure_ascii=False, indent=2) + "\n"
     records["brief.md"] = brief + records["brief.md"].split("\n\n", 1)[1]
     records["handoff.md"] = handoff + records["handoff.md"].split("\n\n", 1)[1]
     return {
@@ -394,7 +410,7 @@ def codex_executable():
 
 
 def launch_command(args):
-    root, _, _ = project_paths(args.project)
+    root, records, intake = project_paths(args.project)
     if not plain_file(root / "AGENTS.md"):
         raise StudioError(f"Missing regular project instructions: {root / 'AGENTS.md'}")
     executable = codex_executable()
@@ -403,7 +419,8 @@ def launch_command(args):
     if args.build:
         command.append("Use the Roblox Game Forge skill. Read the game brief and intake in this project. "
                        "Follow the Forge pipeline through a playable build, a playtest with actual input, independent "
-                       "first-time review, fixes, save/reopen and local delivery. Use free assets. Keep the work local.")
+                       "first-time review, fixes, save/reopen and local delivery. Refine the saved Robux offer "
+                       "recommendations for this game. Use free assets. Keep the work local.")
     if args.dry_run:
         print(json.dumps({"cwd": str(root), "executable_found": bool(executable), "preflight_argv": login,
                           "argv": command, "omit_from_environment": sorted(CODEX_ENV_OMIT)}, indent=2))
@@ -423,6 +440,8 @@ def launch_command(args):
         raise StudioError("Codex did not confirm a ChatGPT sign-in. Use `codex login` with ChatGPT first.")
     # Pass the project as cwd rather than a command argument. The argv remains
     # fixed even when Windows resolves Codex through an npm batch shim.
+    if args.build:
+        monetization.ensure_plan(records, intake)
     return subprocess.run(command, cwd=root, env=environment).returncode
 
 
@@ -445,9 +464,10 @@ def start_project(args):
         suffix = hashlib.sha256(idea.encode("utf-8")).hexdigest()[:10]
         target = games / f"{slug}-{suffix}"
     if target.exists():
-        _, _, saved = project_paths(target)
+        _, records, saved = project_paths(target)
         if saved["idea"] != idea or (args.require and [r["criterion"] for r in saved["requirements"]] != args.require):
             raise StudioError("A different idea or acceptance criteria already occupy this folder. Choose a new --out.")
+        monetization.ensure_plan(records, saved)
         if not (target / RECORDS / "place-id.txt").exists():
             print(f"Resuming existing project at {target}. Verify its own saved Studio place before editing.")
             print("Use pipeline.py next with this project to resume its production work.")
@@ -478,8 +498,19 @@ def start_project(args):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["release"]:
+        if __package__:
+            from . import release
+        else:
+            import release
+        return release.main(argv[1:])
+    if argv[:1] == ["offers"]:
+        return monetization.main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("release", help="Review the exact candidate before a public launch or update")
+    commands.add_parser("offers", help="Plan or inspect optional Robux recommendations for a game")
     new = commands.add_parser("new", help="Create a new project without overwriting an existing folder")
     new.add_argument("--idea", required=True)
     new.add_argument("--out", required=True, help="New project directory under an existing parent")

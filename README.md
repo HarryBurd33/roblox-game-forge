@@ -36,6 +36,9 @@ You can also open the generated game folder in the Codex desktop app. On a fresh
 | Goal | Where to start |
 | --- | --- |
 | Design, asset sourcing, building, testing, economy and iteration | [Production workflow and capability matrix](docs/production-capabilities.md) |
+| Draft six optional Robux offers suited to the game or honor a free-only brief | [Passes and developer products](docs/monetization.md) |
+| Prepare a public release, change the audience or update a live game | [Release preflight and official Roblox policies](docs/release-review.md) |
+| Test a design decision and compare client and server outcomes after a change | [Game design and playtest guide](skills/roblox-game-forge/references/game-craft.md) · [GitHub research and credits](docs/game-skill-foundations.md) |
 | Track chosen public games over time and compare original pitches against a rubric | [Local market research](docs/market.md) |
 | Render an actual icon, thumbnail or vertical promo, query public game statistics, analyze exported aggregate metrics | [Local production commands](docs/production-tools.md) |
 | Send a portable review packet and bring decisions back to the Mac | [Offline phone review](docs/review.md) |

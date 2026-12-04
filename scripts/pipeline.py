@@ -428,6 +428,7 @@ def print_status(root, events, view, *, output_json=False, next_only=False):
             print(f"Other available work: {', '.join(next_up[1:])}.")
     else:
         print("Reviewed playable stage recorded. Current local evidence matches the indexed files.")
+        print("For public release, run studio.py release --project GAME preflight on the intended candidate.")
         print(f"First-time tester type: {view['first-player'].get('tester_kind', 'unclassified')}.")
 
 
