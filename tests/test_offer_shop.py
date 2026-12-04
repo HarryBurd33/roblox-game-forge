@@ -215,6 +215,18 @@ class ShopRunnerTests(unittest.TestCase):
                         runner.exercise(None, "exact", [offer], [], observations)
                 self.assertEqual(observations, [])
 
+    def test_initial_loading_overlay_can_intercept_first_open(self):
+        reads = iter(["closed", "closed", "closed", "browse", "closed"])
+        def once(read, predicate, description, timeout=10):
+            value = read()
+            if not predicate(value):
+                raise runner.CheckFailed(description)
+            return value
+        with patch.object(runner, "screen", side_effect=lambda *args: {"view": next(reads)}), \
+                patch.object(runner, "wait_for", side_effect=once), patch.object(runner, "click") as click:
+            runner.exercise(None, "exact", [], [], [])
+        self.assertEqual([call.args[-1] for call in click.call_args_list], ["OpenShop", "OpenShop", "Close"])
+
     def test_missing_start_acknowledgement_preserves_unknown_outcome(self):
         client = Mock()
         with patch.object(runner.probe_studio, "default_command", return_value=["fixture"]), \

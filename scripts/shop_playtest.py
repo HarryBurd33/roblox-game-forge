@@ -100,7 +100,9 @@ if shop then
     local buy = shop:FindFirstChild("Buy", true)
     local title = shop:FindFirstChild("Heading", true)
     local status = shop:FindFirstChild("Status", true)
-    if pane and buy and title and status and pane:FindFirstChild("Balance") then
+    if game:IsLoaded() and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        and workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X > 1
+        and pane and buy and title and status and pane:FindFirstChild("Balance") then
         result = {ready=true, view=shop:GetAttribute("View"), offer=shop:GetAttribute("OfferId"),
                   message=shop:GetAttribute("Message"), status=status.Text, title=title.Text, buy=buy.Text,
                   can_buy=buy.Interactable, balance=pane.Balance.Text, price=pane.Price.Text,
@@ -159,8 +161,19 @@ def exercise(client, target, offers, route, observations):
     view("closed")
     for path in route:
         call(client, "character_navigation", studio_id=target, datamodel_type="Client", instance_path=path)
-    click(client, target, "OpenShop")
-    view("browse")
+    # Studio can display the UI while the initial loading overlay still absorbs a click.
+    # Opening is idempotent. Financial actions below are observed once per distinct click.
+    for attempt in range(3):
+        click(client, target, "OpenShop")
+        try:
+            wait_for(lambda: screen(client, target), lambda v: v.get("view") == "browse", "browse", 3)
+            break
+        except CheckFailed:
+            current = screen(client, target).get("view")
+            if current == "browse":
+                break
+            if attempt == 2 or current != "closed":
+                raise
     for offer in offers:
         name = offer["id"]
         is_pass = offer["kind"] == "pass"
