@@ -4,7 +4,7 @@ Use the phases that serve the current brief. An idea can start directly with a l
 
 ## Start or resume the project
 
-Use the Roblox Forge Studio checkout's scripts when working in that checkout. The desktop installer can save `tooling.local.json` beside the installed `SKILL.md`. Its `repository` field points to the tools and repository documentation. Verify the referenced checkout before using its scripts. Keep each game's records, scene and editable source in that game's project directory. From the checkout, run the commands the task needs. Choose a new writable game directory for `new`, or point the other commands at an existing game project.
+Use the Roblox Forge Studio checkout's scripts when working in that checkout. The desktop installer can save `tooling.local.json` beside the installed `SKILL.md`. Its `repository` field points to the tools and repository documentation. Verify the referenced checkout before using its scripts. Keep each game's records, scene and editable source in that game's project directory. From the checkout, run the commands the task needs. Use `start` for a plain idea. It creates or resumes a private game and opens a local Studio place on first use. Resolve paths and marker from its output; keep the current Codex chat as manager. See `docs/one-idea.md` in the checkout. Use `new` for a records-only workspace.
 
 ```sh
 python3 scripts/studio.py new --idea 'Players race to return runaway wind-up toys' --out /path/to/toy-race

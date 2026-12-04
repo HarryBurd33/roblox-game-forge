@@ -6,7 +6,9 @@ The interviewer asks one consequential decision at a time, challenges vague mech
 
 ## Run your own Roblox production studio
 
-Open the Forge checkout in Codex and describe an original game. The project [instructions](AGENTS.md) route game ideas into the installed skill and a separate game workspace. New games stay in the ignored local `games/` folder unless you choose another destination. Give Codex a target platform, a first playable goal and any budget constraint. For example:
+**Open this checkout in Codex and send one original game idea.** Forge creates a private game folder and local Studio place, builds the game, tests it and returns a playable revision. [One-idea workflow](docs/one-idea.md) · [Feature-by-feature RoAutomation comparison](docs/roautomation-comparison.md)
+
+The project [instructions](AGENTS.md) route game ideas into the installed skill and a separate game workspace. New games stay in the ignored local `games/` folder unless you choose another destination. Give Codex a target platform, a first playable goal and any budget constraint. For example:
 
 > Build a cooperative campsite delivery game. Find assets I can legally use for free, build a playable round in a local Studio place, playtest the empty and full delivery paths, and show me the results and a thumbnail for review.
 
@@ -26,13 +28,10 @@ The installer backs up a differing user-level skill and records this checkout as
 ### Start a game from a terminal
 
 ```sh
-mkdir -p games
-python3 scripts/studio.py new --idea "Grow and deliver herbs at a rooftop greenhouse" --out games/greenhouse
-python3 scripts/studio.py assets --project games/greenhouse --query garden
-python3 scripts/studio.py launch --build --project games/greenhouse
+python3 scripts/studio.py start --idea "Grow and deliver herbs at a rooftop greenhouse" --codex
 ```
 
-You can also open the generated game folder in the Codex desktop app. In Studio open a uniquely named local place and enable Assistant → Manage MCP Servers → Enable Studio as MCP server. Ask Codex to verify that place before building. Each game keeps its requirements, asset sources, test evidence and handoff together.
+You can also open the generated game folder in the Codex desktop app. On a fresh Mac, enable Assistant → Manage MCP Servers → Enable Studio as MCP server. The starter opens its marked local place. Ask Codex to verify that place before building. Each game keeps its requirements, asset sources, test evidence and handoff together.
 
 | Goal | Where to start |
 | --- | --- |
