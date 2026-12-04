@@ -3,7 +3,7 @@ name: roblox-game-forge
 description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, local launch media, Studio shop building and purchase playtests, and public release policy review. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Roblox Game Forge
@@ -38,7 +38,7 @@ Keep confirmed decisions, proposed defaults, unresolved questions, and deferred 
 
 Summarize the living brief, the first playable slice, later scope, and any actual blocker. Link each requirement ID to an observable acceptance check and intended implementation location. Define a start state, player action, visible result, win/completion or repeat cycle, and applicable failure/restart path. Preserve explicit quantities, exclusions, device targets, and zero budgets. Unknown is different from zero or none.
 
-Use the [game design and playtest guide](references/game-craft.md) to identify the first meaningful player decision and what observation would lead you to change it. Read the automatically generated Robux offer draft, reconcile it with the full brief, and adapt its benefits and sample prices to the actual game. Respect an explicit free-only design throughout. For an active shop, implement the selected perks and connect them to the generated Studio storefront. Keep the sample catalog in sync with the build. See [offers and public releases](references/release-and-offers.md).
+Use the [game design and playtest guide](references/game-craft.md) to identify the first meaningful player decision and what observation would lead you to change it. Read the automatically generated Robux offer draft, reconcile it with the full brief, and adapt its benefits and sample prices to the actual game. Respect an explicit free-only design throughout. When choosing optional mechanics, use the [gameplay kit guide](references/gameplay-kits.md). Add and tune the kits that serve the brief. For an active shop, implement the selected perks and connect them to the generated Studio storefront. Keep the sample catalog in sync with the build. See [offers and public releases](references/release-and-offers.md).
 
 Scope by playable experience: e.g., one rescue encounter proving a cooperative mechanic before a whole island. Do not silently reduce a requested ten-stage obby to two stages; use incremental milestones and retain the full accepted ten-stage target. Resolve material design conflicts before affected implementation. No approval pause is needed for already-authorized routine work.
 

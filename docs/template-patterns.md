@@ -14,6 +14,8 @@ Use `describe` on a chosen result before importing it. Save its creator, path, l
 
 The supplied ZIP and extracted vault contained 8,398 matching files by name, size and CRC32. The collection includes 1,484 Markdown files as well as models, interface art and sound. The helper searches supported asset formats in Kenney and RhosGFX packs that carry qualifying local CC0 evidence, and Poly Haven entries with a matching creator manifest and scoped CC0 notice. It also returns the license and creator evidence for inspection. The vault's root license assigns separate terms to the writing: Adam Does Roblox's main notes use CC BY-NC 4.0 with a separate code exception, and the listed adapted LihFolk Vault V2 sections use CC BY 4.0. Its notes on shop menus and receipt delivery informed the original test scenarios below. The vault and third-party scripts remain local. [LihFolk Vault V2](https://github.com/lihfolk-cy/v2-vault) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) · [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds) · [Poly Haven license](https://polyhaven.com/license)
 
+The [optional gameplay kits](kits.md) implement original pass-pad, free-wheel and code mechanics that Codex can install into a game.
+
 ## What the three places contributed
 
 The supplied binary place files were inspected as data. Their configuration, script roles and purchase or redemption paths provided the following design and playtest cases for Forge. The guides inside the templates describe actions for someone deploying those templates.

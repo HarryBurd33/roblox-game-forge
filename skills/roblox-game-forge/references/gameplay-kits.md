@@ -1,0 +1,11 @@
+# Select and test gameplay kits
+
+Start from the player's action. A lobby that lets a player inspect a particular pass in the world fits `pass-pads`. A free fairground draw fits `spin-wheel`. A redeemable event or community reward fits `codes`. A reference to spinning a camera or entering a puzzle combination on its own calls for different gameplay. Honor the owner's exclusions, including a free-only brief. Adding all three together makes sense for a showcase or a game that explicitly calls for all three.
+
+From the checkout, use `python3 scripts/kits.py suggest --project GAME` for discovery, or `list` for the catalog. Compare suggestions against the current brief, install each selected component with `python3 scripts/kits.py add --project GAME --kit KIT`, and tailor its editable configuration under `GAME/src/kits/`. Resolve collisions with existing scenes and choose player-facing reward names that fit the game. Compose the revision and verify its marker in Studio.
+
+- **Pass pads.** Connect a selected one-time offer and its implemented perk. In Studio use the no-spend shop to inspect, cancel, confirm and inspect again. Check the pad label for the current player, the granted effect and the server entitlement count. When the owner requests live commerce, bind reviewed pass IDs to the correct experience in `LiveConfig.luau` and use the server’s `VerifyEntitlement` function at the point of benefit. Leave the live list empty for a local demo.
+- **Spin wheel.** Choose free attempts and weighted rewards. Exercise spins until the allowance runs out. Observe the wheel stop, read the reward, compare it with the server balance and repeat an already-processed request to check that it grants nothing further.
+- **Codes.** Keep the code table on the server. Try an unknown code, an expired one, a valid one and a case variant of the claimed code. Verify the visible status and that the reward was added once.
+
+Record the place revision, inputs, outcomes and remaining device or persistence checks. The default free spins, wheel currency and code rewards use session state. A promise of account-wide redemption or a daily allowance needs project-specific persistence and rejoin tests. The checkout's `docs/kits.md` lists configuration files, state fields, commands and commercial integration limits.

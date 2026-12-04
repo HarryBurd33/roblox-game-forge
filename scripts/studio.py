@@ -111,6 +111,9 @@ sample prices local until actual products and the target experience are agreed.
 For a nonempty shop, implement the selected gameplay rewards. Compose the game,
 run studio.py shop --project THIS_GAME playtest --open, and
 inspect its receipt and the actual in-game reward. Follow docs/shop-playtest.md.
+Read the kit guide in docs/kits.md. Select pass-pads for physical perk displays,
+spin-wheel for a free prize draw, or codes for a redeemable community reward
+when the idea calls for it. Install the chosen kits and playtest them in Studio.
 Use the linked local vault when sourcing suitable models, art and sound.
 Use the skill's game-craft reference when tuning player decisions and retesting
 the visible cue and the server outcome after a repair.

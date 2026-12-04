@@ -238,17 +238,26 @@ local function makeRow(offer, order)
     return row
 end
 
-open.Activated:Connect(function()
+local function openStore(passId)
     if view ~= "closed" then return end
     local result = call("browse")
     if not result then return end
     catalog = result.catalog
+    selected, token = nil, nil
     for i, offer in ipairs(catalog) do
         if not buttons[offer.id] then buttons[offer.id] = makeRow(offer, i) end
+        if offer.id == passId and offer.kind == "pass" then selected = offer end
     end
-    selected, token = nil, nil
-    show("browse")
+    if selected then details.CanvasPosition = Vector2.zero end
+    show(if selected then "detail" else "browse")
+end
+open.Activated:Connect(function() openStore(nil) end)
+local inspectPass = Instance.new("BindableEvent")
+inspectPass.Name = "InspectPass"
+inspectPass.Event:Connect(function(id)
+    if type(id) == "string" then openStore(id) end
 end)
+inspectPass.Parent = gui
 close.Activated:Connect(function()
     if busy or view == "confirm" then return end
     selected, token = nil, nil
