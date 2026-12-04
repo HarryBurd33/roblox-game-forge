@@ -10,14 +10,21 @@ permissions:
 
 jobs:
   static-validation:
+    name: ${{ matrix.check-name }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.11", "3.13"]
         include:
+          # These two names are required by the existing main branch rules.
+          - os: ubuntu-latest
+            python-version: "3.11"
+            check-name: static-validation (3.11)
+          - os: ubuntu-latest
+            python-version: "3.13"
+            check-name: static-validation (3.13)
           - os: windows-latest
             python-version: "3.13"
+            check-name: static-validation (Windows, 3.13)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
