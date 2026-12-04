@@ -150,16 +150,21 @@ def select_theme(idea):
     return Theme(excerpt, "", prefix, f"{prefix} Album", f"{prefix} Flourish", f"{prefix} Wallpaper")
 
 
-def draft_for_idea(idea: str, requirements=()) -> dict:
-    """Build deterministic suggestions from the idea and frozen criteria or strings."""
+def purchase_constraints(idea, requirements):
     if not isinstance(idea, str) or not idea.strip():
         raise ValueError("A nonempty game idea is required.")
     requirement_texts = [entry["criterion"] if isinstance(entry, dict) else entry for entry in requirements]
     brief = "\n".join([idea, *requirement_texts]).casefold()
     free_only = any(re.search(pattern, brief) for pattern in FREE_ONLY)
-    no_cosmetics = bool(re.search(NO_COSMETICS, brief))
     excluded_kinds = {kind for kind, pattern in KIND_EXCLUSIONS.items() if re.search(pattern, brief)}
     free_only = free_only or len(excluded_kinds) == len(KINDS)
+    return brief, free_only, excluded_kinds
+
+
+def draft_for_idea(idea: str, requirements=()) -> dict:
+    """Build deterministic suggestions from the idea and frozen criteria or strings."""
+    brief, free_only, excluded_kinds = purchase_constraints(idea, requirements)
+    no_cosmetics = bool(re.search(NO_COSMETICS, brief))
     theme = select_theme(idea)
     candidates = [
         ("outfit", PASS, f"{theme.outfit} Outfit Pass", 59,

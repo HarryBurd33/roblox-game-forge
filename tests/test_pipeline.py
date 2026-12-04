@@ -1,4 +1,6 @@
+import hashlib
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import subprocess
 import sys
@@ -86,6 +88,89 @@ class PipelineTests(unittest.TestCase):
         self.record("reopen", build=build, artifact="Game.rbxlx", evidence_type="live-studio", observer="Tester A",
                     place="Local fictional place", run_id="P-03", mode="reopen", procedure="Opened Game.rbxlx",
                     observed="The restored place accepted the normal input and the lamp lit")
+
+    def compose_shop(self):
+        plan = json.loads((self.records / "monetization.json").read_text(encoding="utf-8"))
+        offers = [next(o for o in plan["offers"] if o["kind"] == kind) for kind in ("pass", "developer_product")]
+        (self.records / "shop-selection.json").write_text(json.dumps([o["id"] for o in offers]), encoding="utf-8")
+        built = subprocess.run([sys.executable, str(SCRIPTS / "studio.py"), "shop", "--project", str(self.project),
+                                "build"], capture_output=True, encoding="utf-8", cwd=self.folder, check=True)
+        output = json.loads(built.stdout)
+        path = Path(output["place"])
+        relative = path.relative_to(self.project).as_posix()
+        receipt = {"run_id": "test-1", "at": datetime.now(timezone.utc).isoformat(), "status": "passed",
+                   "studio_id": "synthetic-studio", "returned_to_edit": True, "place": relative,
+                   "place_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "revision": output["revision"],
+                   "offers": [o["id"] for o in offers], "observations": []}
+        for offer in offers:
+            is_pass = offer["kind"] == "pass"
+            sequence = ([("select", 0, 0, 0), ("cancel", 0, 0, 0), ("confirm", 1, 0, 0), ("replay receipt", 1, 0, 0)]
+                        if is_pass else [("select", 0, 0, 0), ("cancel", 0, 0, 0), ("confirm", 1, 1, 0),
+                                         ("confirm", 2, 2, 0), ("replay receipt", 2, 2, 0), ("redeem", 2, 1, 1)])
+            for action, count, credits, uses in sequence:
+                owned = is_pass and count > 0
+                balance = (("Pass owned this session" if owned else "Pass available") if is_pass
+                           else f"Credits: {credits}   •   Redeemed: {uses}")
+                kind = "One-time pass" if is_pass else "Repeatable product"
+                player = {"ready": True, "offer": offer["id"], "view": "detail", "title": offer["name"],
+                          "benefit": offer["benefit"], "price": f"{kind}  •  {offer['sample_price_robux']} R$ sample",
+                          "balance": balance, "can_buy": not owned}
+                server = {"Owned": owned, "Purchases": count, "Credits": credits, "Uses": uses}
+                receipt["observations"].append({"action": action, "offer": offer["id"], "player": player,
+                                                "server": server})
+        return relative, receipt
+
+    def test_shop_requires_exact_current_real_observations_tracks_receipt(self):
+        self.brief()
+        relative, receipt = self.compose_shop()
+        self.record("build", artifact=relative, builder="A", edit_location="Studio", recovery_point="File", asset_basis="Local")
+        build = self.status()["stages"]["build"]["revision"]
+        self.assertIn("studio.py shop", self.cli("next"))
+        self.assertIn("complete passing Studio shop receipt", self.playtest(build, place=relative, expected=2))
+        folder = self.records / "shop-tests"
+        folder.mkdir()
+        report = folder / "run.json"
+        for patch in ({"observations": []}, {"status": "failed"}, {"returned_to_edit": False}, {"place_sha256": "x"},
+                      {"revision": "x"}, {"offers": list(reversed(receipt["offers"]))},
+                      {"observations": receipt["observations"][:-1]}):
+            report.write_text(json.dumps({**receipt, **patch}), encoding="utf-8")
+            self.assertIn("complete passing Studio shop receipt", self.playtest(build, place=relative, expected=2))
+        receipt["observations"][-1]["server"]["Credits"] = 2
+        report.write_text(json.dumps(receipt), encoding="utf-8")
+        self.assertIn("complete passing Studio shop receipt", self.playtest(build, place=relative, expected=2))
+        receipt["observations"][-1]["server"]["Credits"] = 1
+        report.write_text(json.dumps(receipt), encoding="utf-8")
+        self.playtest(build, place=relative)
+        relative_report = report.relative_to(self.project).as_posix()
+        self.assertEqual(self.history()[-1]["tracked"][relative_report], hashlib.sha256(report.read_bytes()).hexdigest())
+        self.assertEqual(self.status()["stages"]["playtest"]["status"], "accepted")
+        newest = folder / "next-run.json"
+        newer = (datetime.fromisoformat(receipt["at"]) + timedelta(milliseconds=1)).isoformat()
+        newest.write_text(json.dumps({**receipt, "at": newer, "status": "failed"}), encoding="utf-8")
+        self.assertEqual(self.status()["stages"]["playtest"]["status"], "stale")
+        newest.unlink()
+        selection = self.records / "shop-selection.json"
+        selection.write_text(json.dumps(receipt["offers"][:1]), encoding="utf-8")
+        self.assertIn("selected offers differ", self.status()["stages"]["playtest"]["detail"])
+        selection.write_text(json.dumps(receipt["offers"]), encoding="utf-8")
+        report.write_text("{}", encoding="utf-8")
+        self.assertIn(relative_report, self.status()["stages"]["playtest"]["detail"])
+
+    def test_multiple_indexed_places_require_identifying_the_observed_game(self):
+        self.brief()
+        relative, _ = self.compose_shop()
+        other = self.project / "builds" / "Old.rbxlx"
+        other.write_text('<roblox version="4"></roblox>', encoding="utf-8")
+        self.record("build", artifact="builds", builder="A", edit_location="Studio", recovery_point="File", asset_basis="Local")
+        build = self.status()["stages"]["build"]["revision"]
+        self.assertIn("exact tested shop place", self.playtest(build, expected=2))
+        self.assertIn("outside the indexed build", self.playtest(build, place="other.rbxlx", expected=2))
+        (self.project / "substitute.rbxlx").write_text("<roblox/>", encoding="utf-8")
+        self.assertIn("outside the indexed build", self.playtest(build, place="substitute.rbxlx",
+                                                                  artifact="substitute.rbxlx", expected=2))
+        self.assertIn("complete passing Studio shop receipt", self.playtest(build, place=relative, expected=2))
+        self.playtest(build, place="builds/Old.rbxlx")
+        self.assertNotIn("shop", self.history()[-1])
 
     def test_read_only_next_and_legacy_project(self):
         self.assertIn("Next: brief.", self.cli())

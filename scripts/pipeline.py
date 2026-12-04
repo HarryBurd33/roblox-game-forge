@@ -11,10 +11,14 @@ from pathlib import Path, PurePosixPath
 import sqlite3
 import stat
 import sys
+import xml.etree.ElementTree as ET
 
 if __package__:
+    from . import places, studio
     from .studio import INTAKE_FILE, RECORDS, StudioError, plain_dir, plain_file, project_paths
 else:
+    import places
+    import studio
     from studio import INTAKE_FILE, RECORDS, StudioError, plain_dir, plain_file, project_paths
 
 
@@ -239,6 +243,175 @@ def validate_playtest(data, brief):
         check_text(result, "input", "observed")
 
 
+def place_artifacts(root, artifacts):
+    files = set()
+    for value in artifacts:
+        path = local_path(root, value)
+        if path.is_dir():
+            for directory, folders, names in os.walk(path):
+                folders[:] = [name for name in folders if not name.startswith(".")]
+                files.update((Path(directory) / n).relative_to(root).as_posix() for n in names
+                             if not n.startswith(".") and Path(n).suffix.lower() in PLACE_SUFFIXES)
+        elif path.suffix.lower() in PLACE_SUFFIXES:
+            files.add(value)
+    return sorted(files)
+
+
+def shop_in_place(root, relative):
+    """Read the generated server catalog and Studio marker from a saved XML place."""
+    path = local_path(root, relative)
+    if path.suffix.lower() != ".rbxlx":
+        return None
+    # Most existing places have no Forge shop. Avoid building their entire XML tree.
+    token = b"ForgeOfferShop"
+    with path.open("rb") as stream:
+        tail = b""
+        for chunk in iter(lambda: stream.read(131072), b""):
+            if token in tail + chunk:
+                break
+            tail = chunk[-len(token):]
+        else:
+            return None
+    try:
+        tree = ET.parse(path)
+    except ET.ParseError as error:
+        raise PipelineError(f"Could not inspect the saved shop place {relative}: {error}") from error
+    for folder in tree.findall("./Item[@class='ServerScriptService']/Item[@class='Folder']"):
+        if folder.findtext("./Properties/string[@name='Name']") != "ForgeOfferShop":
+            continue
+        for module in folder.findall("./Item[@class='ModuleScript']"):
+            if module.findtext("./Properties/string[@name='Name']") != "OfferCatalog":
+                continue
+            source = module.findtext("./Properties/ProtectedString[@name='Source']")
+            markers = [item.findtext("./Properties/string[@name='Value']")
+                       for item in tree.findall("./Item[@class='Workspace']/Item[@class='StringValue']")
+                       if (item.findtext("./Properties/string[@name='Name']") or "").startswith("ForgeProject_")]
+            if len(markers) != 1 or not markers[0] or not source:
+                raise PipelineError("The generated shop needs its composed place marker and catalog.")
+            return {"revision": markers[0], "catalog_sha256": hashlib.sha256(source.encode()).hexdigest()}
+    return None
+
+
+def check_shop_observations(receipt, offers):
+    if (receipt.get("status") != "passed" or receipt.get("returned_to_edit") is not True
+            or receipt.get("offers") != [offer["id"] for offer in offers]):
+        return False
+    observations = receipt.get("observations")
+    if not isinstance(observations, list):
+        return False
+    required = []
+    for offer in offers:
+        is_pass = offer["kind"] == "pass"
+        actions = [("select", 0, 0, 0), ("cancel", 0, 0, 0), ("confirm", 1, int(not is_pass), 0)]
+        if not is_pass:
+            actions.append(("confirm", 2, 2, 0))
+        actions.append(("replay receipt", 1 if is_pass else 2, 0 if is_pass else 2, 0))
+        if not is_pass:
+            actions.append(("redeem", 2, 1, 1))
+        required.extend((offer, action, count, credits, uses) for action, count, credits, uses in actions)
+    if len(observations) != len(required):
+        return False
+    for row, (offer, action, count, credits, uses) in zip(observations, required):
+        if not isinstance(row, dict) or (row.get("offer"), row.get("action")) != (offer["id"], action):
+            return False
+        player, server = row.get("player"), row.get("server")
+        owned = offer["kind"] == "pass" and count > 0
+        kind = "One-time pass" if offer["kind"] == "pass" else "Repeatable product"
+        price = f"{kind}  •  {offer['sample_price_robux']} R$ sample"
+        balance = (("Pass owned this session" if owned else "Pass available") if offer["kind"] == "pass"
+                   else f"Credits: {credits}   •   Redeemed: {uses}")
+        if (not isinstance(player, dict) or not isinstance(server, dict) or player.get("ready") is not True
+                or player.get("offer") != offer["id"] or player.get("view") != "detail"
+                or player.get("title") != offer["name"] or player.get("benefit") != offer["benefit"]
+                or player.get("price") != price or player.get("balance") != balance
+                or player.get("can_buy") is not (not owned)
+                or server.get("Owned") is not owned):
+            return False
+        for key, value in (("Purchases", count), ("Credits", credits), ("Uses", uses)):
+            if type(server.get(key)) is not int or server[key] != value:
+                return False
+    return True
+
+
+def shop_receipt(root, place, digest, shop):
+    records = root / RECORDS
+    if not plain_file(records / "monetization.json"):
+        raise PipelineError("Restore the selected offer draft before checking this Studio shop.")
+    intake = studio.project_paths(root)[2]
+    offers = studio.selected_shop_offers(records, intake)
+    actual = hashlib.sha256(places.offer_catalog_source(offers).encode()).hexdigest()
+    if actual != shop["catalog_sha256"]:
+        raise PipelineError("The selected offers differ from the composed shop. Rebuild and playtest the current catalog.")
+    folder = records / "shop-tests"
+    latest = None
+    if plain_dir(folder):
+        for path in sorted(folder.glob("*.json")):
+            relative = path.relative_to(root).as_posix()
+            sha, raw, _ = read_file(local_path(root, relative), retain=True)
+            try:
+                receipt = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=json_pairs)
+            except (ValueError, UnicodeError):
+                continue
+            if (not isinstance(receipt, dict) or receipt.get("place") != place
+                    or receipt.get("place_sha256") != digest or receipt.get("revision") != shop["revision"]):
+                continue
+            check_text(receipt, "run_id", "at")
+            stamp = datetime.fromisoformat(receipt["at"])
+            if stamp.tzinfo is None:
+                raise PipelineError("Shop playtest receipt needs a dated, timezone-aware Studio run.")
+            if latest is None or (stamp, relative) > latest[:2]:
+                latest = (stamp, relative, receipt, sha)
+    if latest is None or not latest[2].get("studio_id") or not check_shop_observations(latest[2], offers):
+        raise PipelineError(f"Run studio.py shop --project GAME playtest for {place}. "
+                            "A complete passing Studio shop receipt for this exact file and catalog is required.")
+    return latest[1], latest[3]
+
+
+def bind_playtested_shop(root, build, data, artifacts, tracked):
+    built = build.get("places")
+    if built is None:
+        built = place_artifacts(root, build.get("tracked", {}))
+    candidates = sorted(set(built) | set(place_artifacts(root, artifacts)))
+    shops = {p: shop_in_place(root, p) for p in candidates}
+    has_shop = any(shops.values())
+    # An attachment cannot replace a place recorded in the indexed shop build.
+    if built and has_shop:
+        candidates = built
+    observed = data.get("place", "")
+    if Path(observed).suffix.lower() in PLACE_SUFFIXES:
+        if observed not in candidates and has_shop:
+            raise PipelineError("The observed place is outside the indexed build. Record the tested place as a build artifact.")
+        if observed not in candidates:
+            try:
+                path = local_path(root, observed)
+            except (OSError, ValueError, RuntimeError):
+                return None  # Older records may identify Studio by display name rather than a local artifact.
+            if not path.is_file():
+                return None
+            shops[observed] = shop_in_place(root, observed)
+            if built and shops[observed]:
+                raise PipelineError("Record the tested shop place as a build artifact before accepting its playtest.")
+        candidates = [observed]
+    elif data.get("place_sha256"):
+        matches = [p for p in candidates if read_file(local_path(root, p))[0] == data["place_sha256"]]
+        if has_shop and len(matches) != 1:
+            raise PipelineError("Identify the exact tested shop place by its project-relative path.")
+        candidates = matches
+    if any(shops[p] for p in candidates) and len(candidates) != 1:
+        raise PipelineError("Identify the exact tested shop place by its project-relative path.")
+    for place in candidates:
+        shop = shops[place]
+        if shop:
+            digest = read_file(local_path(root, place))[0]
+            if data.get("place_sha256", digest) != digest:
+                raise PipelineError("The shop playtest names a different place checksum.")
+            relative, sha = shop_receipt(root, place, digest, shop)
+            tracked[relative] = sha
+            tracked[place] = digest
+            return {**shop, "place": place, "receipt": relative}
+    return None
+
+
 def validate_first_player(data, brief, build, events):
     require_live(data)
     check_text(data, "observer", "place", "tester", "run_id", "input_profile", "first_action", "confusion",
@@ -371,6 +544,12 @@ def current_view(root, events):
                 result.update(status="stale", detail=f"Changed, missing, or nonlocal evidence: {changed}")
             else:
                 result["status"] = "accepted" if event["result"] == "pass" else event["result"]
+                if stage == "playtest" and event.get("shop") and result["status"] == "accepted":
+                    shop = event["shop"]
+                    try:
+                        shop_receipt(root, shop["place"], event["tracked"][shop["place"]], shop)
+                    except (OSError, ValueError, RuntimeError, StudioError) as error:
+                        result.update(status="stale", detail=str(error))
         if "evidence" in event:
             result["evidence"] = event["evidence"]
         if stage == "first-player" and event.get("data", {}).get("tester_kind") in tuple(TESTER_KINDS):
@@ -421,6 +600,10 @@ def print_status(root, events, view, *, output_json=False, next_only=False):
     if next_up:
         stage = next_up[0]
         print(f"Next: {stage}. {STAGES[stage][1]}")
+        if stage == "playtest":
+            build = next((event for event in reversed(events) if event["stage"] == "build"), {})
+            if build.get("shop_places"):
+                print("  Run studio.py shop --project GAME playtest in the composed shop place before recording the playtest.")
         for key in ("summary", "detail"):
             if next_only and key in view[stage]:
                 print(f"  {view[stage][key]}")
@@ -465,8 +648,18 @@ def make_entry(args, root, intake_ids, events, view, latest):
         suffixes.update(observed["suffixes"])
     if data["result"] == "pass":
         validate_pass(stage, data, suffixes, intake_ids, latest, events)
-    return {"result": data["result"], "summary": data["summary"], "parents": parents, "build": build,
-            "evidence": args.evidence, "tracked": tracked, "data": data}
+    entry = {"result": data["result"], "summary": data["summary"], "parents": parents, "build": build,
+             "evidence": args.evidence, "tracked": tracked, "data": data}
+    if stage == "build" and data["result"] == "pass":
+        files = place_artifacts(root, args.artifact)
+        shop_places = [place for place in files if shop_in_place(root, place)]
+        if shop_places:
+            entry.update(places=files, shop_places=shop_places)
+    elif stage == "playtest" and data["result"] == "pass":
+        shop = bind_playtested_shop(root, latest["build"], data, args.artifact, tracked)
+        if shop:
+            entry["shop"] = shop
+    return entry
 
 
 def write_entry(args, root, records, intake_ids):
