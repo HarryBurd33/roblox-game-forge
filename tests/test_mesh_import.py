@@ -38,6 +38,20 @@ class MeshImportTests(unittest.TestCase):
         chunks = struct.pack("<I4s", len(metadata), b"JSON") + metadata + self.glb[20 + length:]
         return struct.pack("<4sII", b"glTF", 2, len(chunks) + 12) + chunks
 
+    def test_partial_prepare_keeps_a_concurrent_source_edit(self):
+        publish = mesh_import.new_file
+        created = []
+        def interrupt(path, data):
+            if created:
+                created[0].write_text("-- edited independently", encoding="utf-8")
+                raise OSError("second write failed")
+            created.append(path)
+            return publish(path, data)
+        with mock.patch.object(mesh_import, "new_file", side_effect=interrupt):
+            with self.assertRaisesRegex(OSError, "second write"):
+                mesh_import.prepare(self.project, self.asset_id, "ForgeCampJug", 3.7)
+        self.assertEqual(created[0].read_text(encoding="utf-8"), "-- edited independently")
+
     def test_bakes_jug_with_same_positions_normals_colors_and_corners_as_baseline(self):
         spec = importlib.util.spec_from_file_location("mesh_data_baseline",
                                                       library.BUNDLED_GLB.with_name("mesh_data.py"))

@@ -1,5 +1,6 @@
 import io
 import json
+import os
 from contextlib import redirect_stdout
 from pathlib import Path
 import sys
@@ -105,3 +106,20 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual(stage.read_bytes(), b"local edit")
         self.assertEqual(source.read_bytes(), original)
         self.assertEqual(Path(result["original_snapshot"]).read_bytes(), original)
+
+    def test_existing_stage_cannot_alias_the_original(self):
+        build = self.run_ok(self.start)
+        source = Path(build["place"])
+        result = places.stage_place(self.project, source)
+        staged = Path(result["place"])
+        staged.unlink()
+        os.link(source, staged)
+        with self.assertRaisesRegex(ValueError, "separate regular file"):
+            places.stage_place(self.project, source)
+
+    def test_hidden_sources_excluded_like_the_pipeline_artifact_hash(self):
+        original = self.run_ok(self.start)
+        hidden = self.project / "src/server/.history"
+        hidden.mkdir()
+        (hidden / "Old.server.luau").write_text("print(42)", encoding="utf-8")
+        self.assertEqual(self.run_ok(["compose", "--project", str(self.project)])["revision"], original["revision"])

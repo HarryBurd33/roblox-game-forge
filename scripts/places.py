@@ -72,6 +72,8 @@ def embed(folder, parent, side):
     count = 0
     used = set()
     for path in sorted(folder.iterdir()):
+        if path.name.startswith("."):
+            continue
         if path.is_symlink():
             raise ValueError(f"Linked sources are unsupported: {path.name}")
         if path.is_dir():
@@ -174,15 +176,18 @@ def stage_place(project, source):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         snapshot = Path(tmp) / "original"
         digest = hashlib.sha256()
+        initial = source.stat()
         with source.open("rb") as src, snapshot.open("xb") as dest:
             before = os.fstat(src.fileno())
+            if not os.path.samestat(initial, before):
+                raise ValueError("The original changed while opening it. Retry after the save.")
             for chunk in iter(lambda: src.read(1024 * 1024), b""):
                 dest.write(chunk)
                 digest.update(chunk)
             after = os.fstat(src.fileno())
             current = source.stat()
-            if any(not os.path.samestat(before, stat) or before.st_mtime_ns != stat.st_mtime_ns
-                   or before.st_size != stat.st_size for stat in (after, current)):
+            if any(not os.path.samestat(first, last) or first.st_mtime_ns != last.st_mtime_ns
+                   or first.st_size != last.st_size for first, last in ((before, after), (initial, current))):
                 raise ValueError("The original changed during staging. Finish the active save and retry.")
         if not snapshot.stat().st_size:
             raise ValueError("The selected place is empty.")
@@ -196,7 +201,8 @@ def stage_place(project, source):
                 os.link(snapshot, original)
             except FileExistsError:
                 pass
-        if original.is_symlink() or not original.is_file():
+        snapshot.unlink()
+        if original.is_symlink() or not original.is_file() or original.stat().st_nlink != 1:
             raise ValueError("Staging snapshot is not a regular file.")
         check = hashlib.sha256()
         with original.open("rb") as saved:
@@ -212,6 +218,8 @@ def stage_place(project, source):
                 os.link(copy, editable)
             except FileExistsError:
                 pass
-        if editable.is_symlink() or not editable.is_file() or os.path.samefile(original, editable):
+            copy.unlink()
+        if (editable.is_symlink() or not editable.is_file() or editable.stat().st_nlink != 1
+                or os.path.samefile(original, editable) or os.path.samefile(source, editable)):
             raise ValueError("The editing copy must be a separate regular file.")
     return {"place": str(editable), "original_snapshot": str(original), "source_sha256": source_hash}

@@ -110,9 +110,12 @@ def read_file(path, *, retain=False, allow_empty=False):
                     raise PipelineError(f"Evidence JSON exceeds {EVIDENCE_LIMIT:,} bytes: {path}")
         after = os.fstat(stream.fileno())
     current = path.lstat()
-    if any((entry.st_size, entry.st_mtime_ns, entry.st_ctime_ns) !=
-           (initial.st_size, initial.st_mtime_ns, initial.st_ctime_ns) or not os.path.samestat(initial, entry)
-           for entry in (after, current)):
+    # Windows can expose different timestamp precision through a path and an open
+    # handle. Compare each observation to its counterpart from the same API.
+    def changed(first, last):
+        return (not os.path.samestat(first, last) or first.st_size != last.st_size
+                or first.st_mtime_ns != last.st_mtime_ns or first.st_ctime_ns != last.st_ctime_ns)
+    if changed(initial, current) or changed(opened, after) or current.st_size != after.st_size:
         raise PipelineError(f"File changed while reading: {path}")
     return digest.hexdigest(), data, initial.st_size
 

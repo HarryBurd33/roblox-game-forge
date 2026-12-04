@@ -362,15 +362,10 @@ def prepare(project, asset_id, tag, scale):
                 pending.append((path, content))
             else:
                 require(existing == content, f"Preserving existing source at {path}. Move it before regenerating.")
-        created = []
-        try:
-            for path, content in pending:
-                require(new_file(path, content), f"Preserving source created during preparation at {path}.")
-                created.append(path)
-        except BaseException:
-            for path in reversed(created):
-                path.unlink(missing_ok=True)
-            raise
+        # Each file is complete and independently retryable. Retaining a first
+        # file also preserves any edits made before a later file fails.
+        for path, content in pending:
+            require(new_file(path, content), f"Preserving source created during preparation at {path}.")
     finally:
         lock.rmdir()
     return {"module": str(module), "client": str(script), "tag": tag, "scale": scale,
