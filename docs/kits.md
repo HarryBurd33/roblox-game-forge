@@ -1,9 +1,10 @@
 # Local production kits
 
-Forge offers four optional Luau kits for a source-composed project. Choose a mechanic or a visual component, install its editable source, and compose the next local place revision. Installing a package again preserves a matching copy. If you edited a packaged file, the installer reports the difference and keeps your copy.
+Forge offers seven optional Luau kits for a source-composed project. Choose a mechanic or a visual component, install its editable source, and compose the next local place revision. Installing a package again preserves a matching copy. If you edited a packaged file, the installer reports the difference and keeps your copy.
 
 ```sh
 python3 scripts/kits.py list
+python3 scripts/kits.py suggest --project games/my-game
 python3 scripts/kits.py add --project games/my-game --kit shop
 python3 scripts/kits.py add --project games/my-game --kit world-event
 python3 scripts/kits.py add --project games/my-game --kit models
@@ -11,7 +12,32 @@ python3 scripts/kits.py add --project games/my-game --kit effects
 python3 scripts/studio.py compose --project games/my-game --open
 ```
 
-Use `py -3` on Windows. Each kit works independently. The shop and event scripts start during Play. The visual kits expose modules for your game to call when and where the player needs them.
+Use `py -3` on Windows. Pick the kits whose player actions fit the brief. `suggest` uses cues in the original idea and requirements; Codex checks the current design and later corrections before installing. The shop and event scripts start during Play. The visual kits expose modules for your game to call when and where the player needs them.
+
+### Pass pads, spin wheels and redeemable codes
+
+These three kits install as separate editable folders under `src/kits/`. Forge maps each kit's `server/` files to ServerScriptService and its `client/` files to StarterPlayerScripts at composition. A change to a kit's configuration is part of the next saved place revision.
+
+| Kit | Choose it when | Configure and verify |
+| --- | --- | --- |
+| `pass-pads` | Players can inspect a particular perk in the world, such as a pass showroom. | In `ForgePassPads/server/PadsConfig.luau`, set the placement and optional ordered offer IDs. By default up to three selected one-time offers get pads. In Studio, approach a pad, use the prompt, cancel, inspect again and confirm. The pad should show ownership for that player, and the entitlement should be granted once. An unconfigured pad stays unavailable. |
+| `spin-wheel` | A fairground, reward station or side activity calls for a free random draw. | Set `Position`, `FreeSpins`, `Currency` and the weighted `Prizes` in `ForgeSpinWheel/server/WheelConfig.luau`. Weights determine both the outcome probabilities and the displayed odds. Compare each visible result with the change in the player's `ForgeWheelSession.Balance` attribute. Use both free spins and check the exhausted state. |
+| `codes` | The game needs a creator, event or community code that players can redeem. | Define the public example, code amounts, and optional exclusive UTC expiry timestamps in `ForgeCodes/server/Codebook.luau`. Verify an unknown and an expired code, redeem the example, and retry with changed case. Inspect the player's `ForgeCodeStamps` and `ForgeCodesClaimed` attributes after each attempt. |
+
+```sh
+python3 scripts/kits.py add --project games/my-game --kit pass-pads
+python3 scripts/kits.py add --project games/my-game --kit spin-wheel
+python3 scripts/kits.py add --project games/my-game --kit codes
+python3 scripts/studio.py compose --project games/my-game --open
+```
+
+Only install the components the game will use. Place each station on accessible ground with enough distance between prompts. Run the tests with avatar movement and real keyboard or touch input. Compare the visible result with server state, close the interface and check that ordinary movement still works.
+
+**Connecting a published pass.** The default `ForgePassPads/server/LiveConfig.luau` contains an empty pad list. To connect an existing pass to its published experience, set `UniverseId` to the experience ID and add a `Pads` entry with `PassId` (the pass asset ID) and `Position` (a Vector3). The player inspects the pad to see their current Robux price, then activates it again to open Roblox’s purchase confirmation. A changed price requires another activation. Studio always uses the simulated catalog in `PadsConfig.luau`. [Roblox passes](https://create.roblox.com/docs/production/monetization/passes) · [Regional pricing](https://create.roblox.com/docs/production/monetization/regional-pricing)
+
+Implement the game-specific perk on the server. Where the perk is used, call `ServerScriptService.ForgePassPads.VerifyEntitlement:Invoke(player, passId)` in the configured published experience. Grant permanent benefits only for `"owned"`. A game that supports trials can grant temporary access for `"trial"` and recheck when the benefit is used. Withhold access for `"inactive"` or `"unavailable"`. The replicated `player.ForgeLivePasses` values are for display.
+
+The wheel and code kit defaults keep rewards and claims for the current player session. Rejoining starts fresh. For a game that promises daily spins or once-per-account codes, implement the promised reset or persistence in its own saved player profile and test it across sessions. Keep a durable reward and its claim in the same save operation. The default free wheel has no purchase path. [Template research](template-patterns.md) · [Roblox paid random item guidance](https://create.roblox.com/docs/production/monetization/paid-random-items)
 
 ### Shop and balance
 
