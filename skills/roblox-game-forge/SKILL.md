@@ -1,9 +1,9 @@
 ---
 name: roblox-game-forge
-description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, and local launch media. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
+description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, local launch media, Robux offer design, and public release policy review. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Roblox Game Forge
@@ -38,6 +38,8 @@ Keep confirmed decisions, proposed defaults, unresolved questions, and deferred 
 
 Summarize the living brief, the first playable slice, later scope, and any actual blocker. Link each requirement ID to an observable acceptance check and intended implementation location. Define a start state, player action, visible result, win/completion or repeat cycle, and applicable failure/restart path. Preserve explicit quantities, exclusions, device targets, and zero budgets. Unknown is different from zero or none.
 
+Use the [game design and playtest guide](references/game-craft.md) to identify the first meaningful player decision and what observation would lead you to change it. Read the automatically generated Robux offer draft, reconcile it with the full brief, and adapt its benefits and sample prices to the actual game. Respect an explicit free-only design throughout. See [offers and public releases](references/release-and-offers.md).
+
 Scope by playable experience: e.g., one rescue encounter proving a cooperative mechanic before a whole island. Do not silently reduce a requested ten-stage obby to two stages; use incremental milestones and retain the full accepted ten-stage target. Resolve material design conflicts before affected implementation. No approval pause is needed for already-authorized routine work.
 
 ## 4. Build in recoverable increments
@@ -46,7 +48,7 @@ Inspect the project's hierarchy, source, sync ownership, and dirty/unsaved work.
 
 Implement the smallest slice, then extend it through manageable increments. Use [engineering and playtesting](references/build-and-test.md) for proportional client/server, multiplayer, persistence, device, performance, and asset handling. Use current official API documentation for uncertain Luau/engine behavior. Edit the persistent Edit model deliberately; runtime Client/Server test changes may disappear on stop. Read back changed source/instances and inspect tool errors before moving on.
 
-Use original placeholders to prove mechanics. Find no-cost candidates, verify rights for the intended use, inspect imported models before Play, and exercise a small import before a batch. Track source, rights, format, cost, target and runtime evidence. Use the [production workflow](references/production.md) for asset discovery and integration. Asset uploads are separate external actions and require current authority for their exact scope. Reconcile uncertain outcomes before retrying. Keep paid tools, real purchases and public game publishing outside this workflow.
+Use original placeholders to prove mechanics. Find no-cost candidates, verify rights for the intended use, inspect imported models before Play, and exercise a small import before a batch. Track source, rights, format, cost, target and runtime evidence. Use the [production workflow](references/production.md) for asset discovery and integration. Asset uploads are separate external actions and require current authority for their exact scope. Reconcile uncertain outcomes before retrying. Keep purchases separate from game and offer design. Any request to prepare for public access, update a public place or broaden its audience triggers the public release review below.
 
 ## 5. Test the actual experience and repair defects
 
@@ -54,7 +56,7 @@ Run the gameplay loop in the intended Studio place using actual player input whe
 
 Run brief-relevant checks: mobile/touch or controller UI and controls; two-client cooperation/competition and authority; save/rejoin and failure handling for persistence; representative performance measurements. Mark unsupported/unrun checks explicitly. Emulation does not prove real device performance. Use the exact test record/evidence rules in [engineering and playtesting](references/build-and-test.md).
 
-Repair observed failures and rerun affected checks plus relevant regressions. Stop play mode and verify the durable Edit model/save or reproducible package. Do not claim a saved file or rebuildable package without evidence. If only some checks pass, report the narrower result and remaining limits.
+Repair observed failures and rerun affected checks plus relevant regressions. When a repeatable sequence matters, compare the same player actions, HUD responses and server outcomes at each checkpoint using the [playtest trace procedure](references/game-craft.md). Stop play mode and verify the durable Edit model/save or reproducible package. Do not claim a saved file or rebuildable package without evidence. If only some checks pass, report the narrower result and remaining limits.
 
 ## 6. Present, get focused feedback, and continue
 
@@ -63,3 +65,7 @@ Deliver the current brief, playable prototype when verified, editable source plu
 Ask one consequential feedback question about the weakest or most important feel/vision match: for example, whether the rescue requires the intended level of cooperation. Use comparison runs or references for vague feedback. For “movement feels slow; use puzzles instead of combat,” update movement and mechanic requirements, dependent UI/rewards/source, and affected checks together; preserve unrelated decisions. Keep deferred features visible without building them prematurely.
 
 Before ending or switching contexts, update the project or authorized shared records with current artifacts, actual evidence, blockers, answered questions, approvals, pending operations, and the next bounded action plus its verification. Use portable previews and one focused review item when the user is on a phone. Use those records to resume Studio work on the verified desktop host and preserve settled answers. See [illustrative examples](examples.md) for entry patterns.
+
+## 7. Before public release or an update to a public game
+
+Automatically run the [public release review](references/release-and-offers.md) for the exact saved place, destination, audience, listing, media and actual shop. Inspect the project and live official policies, fill in checks that can be verified, and collect missing Creator Dashboard evidence from the owner when needed. Run the online preflight immediately before handing over a public release. Report any blocker with its remedy. A successful preflight records a current local review. The owner controls publication and Roblox determines eligibility and moderation.
