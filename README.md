@@ -1,21 +1,48 @@
 # Roblox Game Forge
 
-A reusable Codex skill for turning Roblox game ideas into a clear design, a small playable Studio prototype when connected, and focused feedback/playtest iterations. MIT licensed. Accepts a one-sentence idea, a complete brief, references, existing source, or a saved project.
+A reusable Codex skill for turning Roblox game ideas into a clear design, a small playable Studio prototype when connected, and focused feedback/playtest iterations. The Forge code and skill use the MIT license. The [Camp Delivery asset credits](examples/camp-delivery/ASSETS.md) identify the separate CC BY license for the included mesh. Accepts a one-sentence idea, a complete brief, references, existing source, or a saved project.
 
 The interviewer asks one consequential decision at a time, challenges vague mechanics and excessive scope, preserves settled answers, and moves a sufficiently defined brief into implementation. The workflow checks actual tools and the intended Studio place before editing, then links requirements to source and observed tests.
 
-## Install globally
+## Run your own Roblox production studio
 
-In Codex, ask:
+Open the Forge checkout in Codex and describe an original game. The project [instructions](AGENTS.md) route game ideas into the installed skill and a separate game workspace. New games stay in the ignored local `games/` folder unless you choose another destination. Give Codex a target platform, a first playable goal and any budget constraint. For example:
 
-```text
-Use $skill-installer to install this skill globally:
-https://github.com/HarryBurd33/roblox-game-forge/tree/main/skills/roblox-game-forge
+> Build a cooperative campsite delivery game. Find assets I can legally use for free, build a playable round in a local Studio place, playtest the empty and full delivery paths, and show me the results and a thumbnail for review.
+
+![Camp Delivery game with two deliveries completed on the touch emulator](docs/evidence/camp-delivery-playtest.jpg)
+
+### Install on a Mac
+
+Install Roblox Studio, Python 3.9+ and Codex. Sign into Codex with an existing account and verify your available allowance. From this repository:
+
+```sh
+python3 scripts/install_studio.py --upgrade
+python3 scripts/probe_studio.py
 ```
 
-The installer uses your user-level skills directory, normally `~/.codex/skills/roblox-game-forge/`. The skill will be available on your next turn in local Codex chats across projects. Restart Codex if it does not appear. An installation on one computer does not install it on other devices or cloud hosts. Preserve an existing customized copy instead of overwriting it blindly.
+The installer backs up a differing user-level skill and records this checkout as its toolbox. Keep the checkout where you installed it or run the installer again after moving it. For a new machine, clone this repository before installing. Follow the [Windows/Lenovo plan](docs/lenovo-setup.md) for PowerShell commands and a machine acceptance test.
 
-For project-only use, copy the complete [`skills/roblox-game-forge/`](skills/roblox-game-forge/SKILL.md) folder into that project's `.agents/skills/roblox-game-forge/`. Keep its references and templates together. See [OpenAI's skill setup documentation](https://learn.chatgpt.com/docs/build-skills).
+### Start a game from a terminal
+
+```sh
+mkdir -p games
+python3 scripts/studio.py new --idea "Grow and deliver herbs at a rooftop greenhouse" --out games/greenhouse
+python3 scripts/studio.py assets --project games/greenhouse --query garden
+python3 scripts/studio.py launch --build --project games/greenhouse
+```
+
+You can also open the generated game folder in the Codex desktop app. In Studio open a uniquely named local place and enable Assistant → Manage MCP Servers → Enable Studio as MCP server. Ask Codex to verify that place before building. Each game keeps its requirements, asset sources, test evidence and handoff together.
+
+| Goal | Where to start |
+| --- | --- |
+| Design, asset sourcing, building, testing, economy and iteration | [Production workflow and capability matrix](docs/production-capabilities.md) |
+| Track chosen public games over time and compare original pitches against a rubric | [Local market research](docs/market.md) |
+| Render an actual icon, thumbnail or vertical promo, query public game statistics, analyze exported aggregate metrics | [Local production commands](docs/production-tools.md) |
+| Send a portable review packet and bring decisions back to the Mac | [Offline phone review](docs/review.md) |
+| Rebuild a small example and read the actual Mac checks | [Camp Delivery](examples/camp-delivery/) · [Mac verification](docs/mac-studio-verification.md) |
+
+The toolkit has no required new subscription. Codex and Roblox retain their own usage limits. Local game builds, media exports, and optional public statistics work without an additional model API key. Keep public game releases, purchases, and posts as separately authorized actions.
 
 ## Use it
 
@@ -46,7 +73,9 @@ Live prototyping needs inspection, instance/Luau editing, play start/stop, playe
 
 For a bounded read-only connection check, run `python3 scripts/probe_studio.py` on the Studio computer. It reports configuration-independent MCP initialization and exposed capability names; zero/partial tools return a nonzero exit status. Even a full tool list leaves intended-place and gameplay verification pending. The [2026-10-27 live test](docs/live-test-2026-10-27.md) subsequently verified the [disposable shell-room fixture](examples/shell-room/README.md) using actual walking, interaction, restart, avatar reset, and clean-baseline reconstruction.
 
-## Capability and verification status
+## October 2026 baseline verification
+
+These rows record the earlier shell-room release. The [Mac Camp Delivery receipt](docs/mac-studio-verification.md) covers the current build.
 
 | Capability | What this skill provides | Evidence/status |
 | --- | --- | --- |
@@ -59,7 +88,7 @@ For a bounded read-only connection check, run `python3 scripts/probe_studio.py` 
 | Save/reopen and reproducible delivery | Explicit verification rules and handoff records | Final source reconstructed from the restored blank baseline and retested in the same instance; separate-place reconstruction and saved-file reopening unrun |
 | External assets, Higgsfield, Rojo and Git | Optional verified tools, never mandatory dependencies | No asset generation/import round-trip or paid service is required or claimed tested |
 
-This is an instruction skill, not a standalone game generator or a guarantee of subjective fidelity. With missing Studio capabilities, it prepares useful design/source and an exact handoff, and labels unexecuted work honestly. Paid purchases, unrelated destructive edits, asset uploads, and game publishing require their own applicable authority.
+Codex runs the game-building workflow using the skill, local helpers and the available Studio tools. With missing Studio capabilities, it prepares useful design/source and an exact handoff, and labels unexecuted work honestly. Paid purchases, unrelated destructive edits, asset uploads, and game publishing require their own applicable authority.
 
 ## Validate and contribute
 

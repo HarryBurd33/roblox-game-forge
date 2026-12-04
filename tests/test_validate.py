@@ -85,6 +85,12 @@ class ValidateTests(unittest.TestCase):
             csv.writer(handle).writerow(["illustrative-asset"] + [""] * (len(validator.INVENTORY_HEADER) - 1))
         self.assert_invalid("must have no asset rows")
 
+    def test_reviewed_asset_path_rejects_changed_bytes(self):
+        path = self.root / "examples/camp-delivery/assets/camp-water-jug-1aba54.glb"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"replacement")
+        self.assert_invalid("Unverified or changed binary")
+
     def test_private_file_rejected(self):
         (self.root / ".checkpoint").mkdir()
         (self.root / ".checkpoint" / "state.json").write_text("{}")

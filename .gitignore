@@ -3,3 +3,11 @@ __pycache__/
 .DS_Store
 .checkpoint/
 .forge/
+
+# Local checkpoint mirrors and Studio session locks
+/HANDOFF.md
+*.rbxl.lock
+*.rbxlx.lock
+
+# Game workspaces made with this checkout belong to their creators.
+/games/

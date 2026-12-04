@@ -8,10 +8,12 @@ Keep this beside the game's records and update it at meaningful boundaries. It s
 - Brief revision and path:
 - Editable source and scene/project artifact paths:
 - Asset inventory and playtest log paths:
+- Optional research, balance, analytics and media artifacts / review links:
 - Actual status: design only / source prepared / Studio edited / live tested / saved and verified
 - Last verified core-loop result and evidence:
 - Next bounded action:
 - Observable check for that action:
+- Active owner or intended handoff recipient:
 - Genuine blocker, if any, and exact way to resolve it:
 
 ## Decisions to preserve
@@ -33,7 +35,8 @@ Read these records before asking questions. Reopen a settled answer only for a s
 - Missing capabilities and precise setup steps/reference:
 - Current authorized scope and source:
 - Asset generation/upload authority and any cost limit:
-- Publishing authority and verified destination/account/visibility if present:
+- Local launch deliverables and review status:
+- Pending decisions and reviewer / where to provide feedback:
 - Active or uncertain jobs, their IDs, last observation and safe next check:
 
 Recheck connection and target before mutation. Observe uncertain outcomes before retrying; a stale snapshot never establishes live connectivity or current authority.

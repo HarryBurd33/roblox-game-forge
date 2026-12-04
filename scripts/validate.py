@@ -8,6 +8,7 @@ or prove gameplay, model behavior, asset rights, or native skill discovery.
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import os
@@ -44,6 +45,13 @@ SOFTWARE.'''
 PRIVATE_COMPONENTS = {
     ".checkpoint", ".forge", ".env", ".aws", ".ssh", "raw-model-output",
     "raw-model-outputs", "raw-responses", "model-responses", "raw-logs",
+}
+# Reviewed redistribution of the original CC BY mesh documented in the example.
+APPROVED_BINARY_FILES = {
+    "docs/evidence/camp-delivery-playtest.jpg":
+        "ec090cca83b4f93ff3a66efe79b87e71750b5853f2a622d871397402d0c8e373",
+    "examples/camp-delivery/assets/camp-water-jug-1aba54.glb":
+        "f6eb8cb1cd82ba54758c00c7bb3352652a92bf4b323ebb94b448d462f64bfebf",
 }
 RAW_RESPONSE_NAMES = {
     "baseline-responses.json", "candidate-responses.json", "model-responses.json",
@@ -172,6 +180,11 @@ def validate(root):
     links = 0
     for path in files:
         relative = path.relative_to(root)
+        expected_digest = APPROVED_BINARY_FILES.get(relative.as_posix())
+        if expected_digest is not None:
+            _require(hashlib.sha256(path.read_bytes()).hexdigest() == expected_digest,
+                     "Unverified or changed binary: " + str(relative))
+            continue
         try:
             text = path.read_text(encoding="utf-8")
         except (UnicodeError, OSError):

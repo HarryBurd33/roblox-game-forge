@@ -1,6 +1,6 @@
 # Illustrative uses
 
-These four examples are authored illustrations, not executed conversations, model-trial results or Studio playtests. Any requirements added below are explicitly hypothetical answers or proposed defaults. No game was built by these examples.
+These authored examples illustrate the workflow. Requirements, tool results and outcomes are hypothetical.
 
 ## 1. Vague idea: cozy creature island
 
@@ -43,3 +43,11 @@ State the exact gap: the current host exposes no verified Studio connection, so 
 Point to current official Studio MCP setup instructions. Open the intended place, enable Studio as an MCP server through Assistant's MCP settings, connect the selected host using its displayed supported configuration, and rediscover actual tools. Verify identity with a harmless read; do not invent a working endpoint, tool call or asset ID. If several places are ambiguous, resolve the target before editing while continuing independent source work.
 
 The remaining live validation is explicit: recoverable baseline → selected-place read → authorized edit/import → actual player inputs through collect/deposit/win and failure/restart → output and viewport inspection → repair/retest → local save and reopen or verified reproduction. Device, multiplayer, persistence and performance checks follow the brief. An unrun checklist remains unrun.
+
+## Local launch media and phone review
+
+> The toy race is playtested. Give me two thumbnails and a short trailer I can approve on my phone.
+
+Read the captured build and rights inventory, then select real race and reward moments. Export two original 16:9 images and cut a local promo from available footage. Inspect the exports at phone size and play the final clip with sound. Record the actual build, capture inputs and asset rights. If footage is absent, prepare a shot list and create thumbnails from available verified screenshots.
+
+Create one review item asking which thumbnail best represents the first playable moment, and link the alternate image and clip. Preserve the chosen version and exact feedback in the game records. If the phone cannot access the desktop directory, use an authorized preview or portable review bundle and resume the locally recorded next action on desktop. Media approval applies to that revision and requested use.

@@ -12,6 +12,7 @@ Copy this template into the game's own records directory. Fill only relevant bra
 - Current milestone: smallest playable Studio prototype
 - Current delivery status: design only / source prepared / Studio edited / live tested / saved and verified
 - Supporting records: asset inventory / playtest log / handoff paths
+- Optional working evidence: research / cue sheet / balance model / launch media / analytics / review notes
 
 ## Intended experience
 
@@ -73,6 +74,8 @@ Record `not required` with a reason when a branch does not apply.
 | Persistence: what survives rejoin, test data isolation and failure behavior | | |
 | Performance: target device, frame time/FPS or load budget, scene/player scale | | |
 | Content boundaries, economy and monetization if relevant | | |
+| Shops or progression: configurable prices/eligibility/rewards and target pace | | |
+| Audio and VFX: cue triggers, accessible alternatives and intensity | | |
 | Asset budget, placeholders and provenance | | |
 | Sync/build tools and which side owns scripts and scene data | | |
 
@@ -100,7 +103,7 @@ Retain superseded decisions as history; the newest confirmed correction controls
 - Existing work to preserve / recovery point:
 - Local save location and verification still needed:
 - Upload or asset-generation authority and any cost ceiling:
-- Publishing authority, destination/account/visibility if explicitly given:
+- Local launch deliverables and requested review decisions:
 - Missing capabilities / exact setup or user action needed:
 
-Continue defined, authorized work. An unknown target place, paid action, or publishing destination can block that action without blocking independent design/source work.
+Continue defined, authorized work. Independent design or source work can continue while a Studio target or asset transfer is unresolved.

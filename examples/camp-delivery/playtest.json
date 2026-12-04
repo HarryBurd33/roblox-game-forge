@@ -1,0 +1,331 @@
+{
+  "date": "2026-12-04",
+  "platform": "macOS / Roblox Studio 0.749.0.7491426",
+  "marker": "CampDeliveryFixture_482f17a6",
+  "savedPlaceSHA256": "67a8ef82b3936544636703f44a86e3af0ecde2f3acdcb0fadf483cfd2546e407",
+  "method": "Official Studio MCP normal avatar navigation (1×) and native proximity prompts. A separate Client and Server execute_luau read sampled each action. No score or inventory writes in the tests.",
+  "firstDesktop": [
+    {
+      "action": "Spawn",
+      "utc": "2026-12-04T21:04:19.131Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": false,
+      "guidance": "Fill your jug at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "0.0078125, 3.375, 10"
+    },
+    {
+      "action": "E at tap",
+      "utc": "2026-12-04T21:04:42.171Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": true,
+      "guidance": "Jug full. Walk to the camp kitchen.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "-8.4609375, 2.96875, 3.890625"
+    },
+    {
+      "action": "E at kitchen",
+      "utc": "2026-12-04T21:04:48.889Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.3359375, 2.96875, 3.515625"
+    },
+    {
+      "action": "E again at kitchen",
+      "utc": "2026-12-04T21:04:55.790Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Your jug is empty. Fill it at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.3359375, 2.96875, 3.515625"
+    },
+    {
+      "action": "Walk back, refill and deliver with E",
+      "utc": "2026-12-04T21:05:06.299Z",
+      "serverScore": 2,
+      "clientScore": 2,
+      "hud": "DELIVERIES  2",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.2734375, 2.96875, 3.5"
+    }
+  ],
+  "reopenedPhone": [
+    {
+      "action": "Spawn",
+      "utc": "2026-12-04T21:06:55.389Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": false,
+      "guidance": "Fill your jug at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "0, 3.375, 10"
+    },
+    {
+      "action": "Touch Fill jug",
+      "utc": "2026-12-04T21:07:57.039Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": true,
+      "guidance": "Jug full. Walk to the camp kitchen.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "-8.5, 2.96875, 3.859375"
+    },
+    {
+      "action": "Touch Deliver jug",
+      "utc": "2026-12-04T21:08:32.877Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.3828125, 2.96875, 3.515625"
+    },
+    {
+      "action": "Touch Deliver jug again",
+      "utc": "2026-12-04T21:08:42.146Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Your jug is empty. Fill it at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.3828125, 2.96875, 3.515625"
+    },
+    {
+      "action": "Walk back, tap to refill and tap to deliver",
+      "utc": "2026-12-04T21:09:04.452Z",
+      "serverScore": 2,
+      "clientScore": 2,
+      "hud": "DELIVERIES  2",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.3828125, 2.96875, 3.5"
+    }
+  ],
+  "phoneEvents": [
+    {
+      "utc": "2026-12-04T21:08:06.434Z",
+      "check": "Confirm emulated Touch event from successful tap",
+      "input": "Touch 352, 147, 0 processed=true",
+      "last": "Touch",
+      "full": true
+    },
+    {
+      "utc": "2026-12-04T21:08:27.112Z",
+      "check": "Phone first delivery",
+      "last": "Touch",
+      "score": 1,
+      "status": "Delivered! Head back to the tap for another fill.",
+      "full": false,
+      "input": "Touch 339, 152, 0 processed=true"
+    },
+    {
+      "utc": "2026-12-04T21:08:39.984Z",
+      "check": "Phone duplicate input",
+      "last": "Touch",
+      "score": 1,
+      "status": "Your jug is empty. Fill it at the campsite tap.",
+      "full": false,
+      "input": "Touch 339, 152, 0 processed=true"
+    },
+    {
+      "utc": "2026-12-04T21:08:50.850Z",
+      "check": "Phone refill",
+      "last": "Touch",
+      "score": 1,
+      "status": "Jug full. Walk to the camp kitchen.",
+      "full": true,
+      "input": "Touch 389, 148, 0 processed=true"
+    },
+    {
+      "utc": "2026-12-04T21:09:00.203Z",
+      "check": "Phone second delivery touch",
+      "last": "Touch",
+      "score": 2,
+      "status": "Delivered! Head back to the tap for another fill.",
+      "full": false,
+      "input": "Touch 340, 151, 0 processed=true"
+    }
+  ],
+  "freshSourceRebuild": [
+    {
+      "action": "Spawn",
+      "utc": "2026-12-04T21:10:25.801Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": false,
+      "guidance": "Fill your jug at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "0, 3.375, 10"
+    },
+    {
+      "action": "E at tap",
+      "utc": "2026-12-04T21:10:33.051Z",
+      "serverScore": 0,
+      "clientScore": 0,
+      "hud": "DELIVERIES  0",
+      "jugFull": true,
+      "guidance": "Jug full. Walk to the camp kitchen.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "-8.40625, 2.96875, 3.9296875"
+    },
+    {
+      "action": "E at kitchen",
+      "utc": "2026-12-04T21:10:38.922Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.2578125, 2.96875, 3.515625"
+    },
+    {
+      "action": "E again at kitchen",
+      "utc": "2026-12-04T21:10:46.953Z",
+      "serverScore": 1,
+      "clientScore": 1,
+      "hud": "DELIVERIES  1",
+      "jugFull": false,
+      "guidance": "Your jug is empty. Fill it at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.2578125, 2.96875, 3.515625"
+    },
+    {
+      "action": "Walk back, refill and deliver with E",
+      "utc": "2026-12-04T21:10:56.290Z",
+      "serverScore": 2,
+      "clientScore": 2,
+      "hud": "DELIVERIES  2",
+      "jugFull": false,
+      "guidance": "Delivered! Head back to the tap for another fill.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "8.2890625, 2.96875, 3.5"
+    },
+    {
+      "action": "Refill before normal Roblox avatar reset",
+      "utc": "2026-12-04T21:11:10.667Z",
+      "serverScore": 2,
+      "clientScore": 2,
+      "hud": "DELIVERIES  2",
+      "jugFull": true,
+      "guidance": "Jug full. Walk to the camp kitchen.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "-8.1796875, 2.96875, 3.5"
+    },
+    {
+      "action": "Respawned with empty jug and retained score",
+      "utc": "2026-12-04T21:11:29.919Z",
+      "serverScore": 2,
+      "clientScore": 2,
+      "hud": "DELIVERIES  2",
+      "jugFull": false,
+      "guidance": "Fill your jug at the campsite tap.",
+      "hudTextFits": true,
+      "clientHasPolyforkMesh": true,
+      "serverAvatarPosition": "-0.015625, 3.375, 9"
+    }
+  ],
+  "output": [
+    {
+      "utc": "2026-12-04T21:09:19.917Z",
+      "where": "Reopened phone Client warnings and errors",
+      "messages": [
+        {
+          "message": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+          "kind": "MessageWarning"
+        }
+      ]
+    },
+    {
+      "utc": "2026-12-04T21:09:21.959Z",
+      "where": "Reopened phone Server warnings and errors",
+      "messages": [
+        {
+          "message": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+          "kind": "MessageWarning"
+        }
+      ]
+    },
+    {
+      "utc": "2026-12-04T21:11:37.383Z",
+      "where": "Rebuilt desktop Client warnings and errors",
+      "messages": [
+        {
+          "message": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+          "kind": "MessageWarning"
+        }
+      ]
+    },
+    {
+      "utc": "2026-12-04T21:11:39.600Z",
+      "where": "Rebuilt desktop Server warnings and errors",
+      "messages": [
+        {
+          "message": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+          "kind": "MessageWarning"
+        }
+      ]
+    }
+  ],
+  "notes": "The initial desktop run preceded the HUD repositioning and mesh-cloning refinement. The reopened phone and fresh desktop rebuild used the final sources. Mobile traversal used character_navigation. Station taps reported Touch on the phone profile.",
+  "edgeCases": [
+    {
+      "action": "Early empty kitchen at score zero",
+      "utc": "2026-12-04T21:13:05.131Z",
+      "hud": "DELIVERIES  0",
+      "serverScore": 0,
+      "full": false,
+      "message": "Your jug is empty. Fill it at the campsite tap."
+    },
+    {
+      "action": "Repeated filling at score zero",
+      "utc": "2026-12-04T21:13:14.426Z",
+      "hud": "DELIVERIES  0",
+      "serverScore": 0,
+      "full": true,
+      "message": "Jug full. Walk to the camp kitchen."
+    },
+    {
+      "action": "Single award after repeated filling",
+      "utc": "2026-12-04T21:13:20.329Z",
+      "hud": "DELIVERIES  1",
+      "serverScore": 1,
+      "full": false,
+      "message": "Delivered! Head back to the tap for another fill."
+    }
+  ]
+}
