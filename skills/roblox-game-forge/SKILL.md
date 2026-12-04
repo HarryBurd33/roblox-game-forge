@@ -3,12 +3,14 @@ name: roblox-game-forge
 description: Lead a Roblox game project from idea, requirements, and asset discovery to a playable Studio build, real playtests, iteration, and local launch media. Use for original builds, production passes, or resuming a Game Forge project. Skip other engines, playing Roblox, account support, and narrow Roblox questions answerable directly. A complete brief goes straight to material gaps and implementation.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Roblox Game Forge
 
 Build original Roblox games in playable increments. For a new idea, first deliver the smallest playable Studio loop that demonstrates the intended experience. For an existing build, enter at the requested change or review. Use the [production workflow](references/production.md) for no-cost asset work, world/UX/audio/VFX, engineering, balancing and shops, market research, local launch media, and analytics when the user supplies data. Use references to identify player needs and create original mechanics and presentation.
+
+With the Forge checkout available, treat a plain game idea as the starting instruction. Run `scripts/studio.py start --idea` with the idea preserved as one literal argument. Keep working in the current chat. The command returns its project, local file, Workspace marker and revision. Use `scripts/pipeline.py --project GAME next` and the checkout's `docs/one-idea.md` to build through delivery. Keep the original prompt and source private in that game folder. Defaults such as a working title, first level and placeholder art can be selected by Codex. Ask only if the answer changes the user's requested outcome or permissions.
 
 ## 1. Restore context and inspect capabilities
 

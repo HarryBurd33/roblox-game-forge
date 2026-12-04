@@ -2,6 +2,8 @@
 
 Roblox Forge Studio is a local toolkit for a Codex-led Roblox project. Start with an idea or an existing project, then ask for one playable milestone, a production pass, or a targeted change. The [Game Forge skill](../skills/roblox-game-forge/SKILL.md) reads the project records and handles the work. Its [production reference](../skills/roblox-game-forge/references/production.md) gives the implementation and verification steps.
 
+For a one-sentence build, use the [one-idea workflow](one-idea.md). The [RoAutomation comparison](roautomation-comparison.md) maps each specialist and service to current local capabilities and evidence.
+
 ## Start or resume
 
 Run these from the Roblox Forge Studio checkout, using a writable path for the game.

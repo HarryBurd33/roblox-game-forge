@@ -13,7 +13,7 @@ This walkthrough assumes a Windows 10/11 Lenovo with a Roblox Studio-supported p
    ```
 
 3. In Studio open **Assistant → … → Manage MCP Servers → Enable Studio as MCP server**. In Quick Connect select **Codex CLI** if available and restart the client. If configuring manually, point the local MCP client at `cmd.exe` with arguments `/c` and the expanded path to `%LOCALAPPDATA%\Roblox\mcp.bat`. Keep the app and CLI on native Windows for this setup. Verify with `codex mcp list` and `py -3 scripts/probe_studio.py`. Open a local copy of the bundled `examples/camp-delivery/CampDelivery-482f17a6.rbxlx` in Studio. Ask Codex to list open Roblox Studio places and read the `CampDeliveryFixture_482f17a6` marker from Workspace in that local place. An empty place list means you still need to open a place and establish the connection. [Roblox MCP instructions](https://create.roblox.com/docs/studio/mcp)
-4. Create a new game using a folder you own, or open a copy of the bundled Camp Delivery example for the acceptance run. From the repo folder:
+4. In the installed Forge project chat, send an original game idea or run `py -3 scripts/studio.py start --idea "Grow herbs on a rooftop" --codex`. See the [one-idea workflow](one-idea.md). You can also create a new game using a folder you own, or open a copy of the bundled Camp Delivery example for the acceptance run. From the repo folder:
 
    ```powershell
    New-Item -ItemType Directory -Force games | Out-Null

@@ -15,8 +15,14 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+from uuid import uuid4
 
-from studio_assets import CATALOG, discovery_links
+if __package__:
+    from .studio_assets import CATALOG, discovery_links
+    from .places import compose, request_open, stage_place
+else:
+    from studio_assets import CATALOG, discovery_links
+    from places import compose, request_open, stage_place
 
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "skills" / "roblox-game-forge" / "templates"
@@ -85,6 +91,17 @@ To begin a new plain Codex chat in this project, say: “Read AGENTS.md and the
 Forge records, then build the smallest playable version of my game.” For an
 existing project, say: “Resume from `game-forge/handoff.md` and verify the current
 state first.”
+
+When the user sends just a game idea, keep the design, building and playtesting
+in that conversation. Use the Forge checkout's docs/one-idea.md and
+scripts/pipeline.py --project THIS_GAME next. Carry out the returned stage and
+record actual observations. Select reversible design defaults yourself.
+Write game-specific scripts in src/server, src/client and src/shared. Compose
+and open their local revision using studio.py compose --project THIS_GAME --open.
+Verify the returned workspace marker and revision in Edit. Test with player input
+and ask a separate, uncoached agent to try the playable if available. After fixes,
+repeat affected tests and reopen the file. Deliver a playable place, evidence and
+any requested media. Apply the appropriate free production tools to optional work.
 """
 
 
@@ -177,9 +194,11 @@ def output_path(value):
     return parent / name
 
 
-def create_project(out, idea, requirements):
+def create_project(out, idea, requirements, *, managed_place=False):
     target = output_path(out)
     files = project_files(intake_data(idea, requirements))
+    if managed_place:
+        files = {Path(RECORDS, "place-id.txt"): uuid4().hex + "\n", **files}
     try:
         target.mkdir()
     except FileExistsError:
@@ -382,7 +401,9 @@ def launch_command(args):
     login = [executable or "codex", "--no-daemon", "login", "status"]
     command = [executable or "codex", *CODEX_OPTIONS]
     if args.build:
-        command.append("Use the Roblox Game Forge skill. Read the game brief and intake in this project, then find free assets, build the game, playtest it, and report observed results. Keep the work local.")
+        command.append("Use the Roblox Game Forge skill. Read the game brief and intake in this project. "
+                       "Follow the Forge pipeline through a playable build, a playtest with actual input, independent "
+                       "first-time review, fixes, save/reopen and local delivery. Use free assets. Keep the work local.")
     if args.dry_run:
         print(json.dumps({"cwd": str(root), "executable_found": bool(executable), "preflight_argv": login,
                           "argv": command, "omit_from_environment": sorted(CODEX_ENV_OMIT)}, indent=2))
@@ -405,6 +426,57 @@ def launch_command(args):
     return subprocess.run(command, cwd=root, env=environment).returncode
 
 
+def launch_place(records, result, reopen):
+    if not request_open(records, result["place"], reopen):
+        print("Studio already received a launch request for this file. Check the open places. "
+              "Use --reopen if the file has been closed.", file=sys.stderr)
+
+
+def start_project(args):
+    idea = require_text(args.idea, "The idea", 16000)
+    if args.out:
+        target = output_path(args.out)
+    else:
+        games = Path(__file__).resolve().parents[1] / "games"
+        if games.is_symlink():
+            raise StudioError("The default games directory must be a local directory.")
+        games.mkdir(exist_ok=True)
+        slug = re.sub("[^a-z0-9]+", "-", idea.lower()).strip("-")[:52].rstrip("-") or "game"
+        suffix = hashlib.sha256(idea.encode("utf-8")).hexdigest()[:10]
+        target = games / f"{slug}-{suffix}"
+    if target.exists():
+        _, _, saved = project_paths(target)
+        if saved["idea"] != idea or (args.require and [r["criterion"] for r in saved["requirements"]] != args.require):
+            raise StudioError("A different idea or acceptance criteria already occupy this folder. Choose a new --out.")
+        if not (target / RECORDS / "place-id.txt").exists():
+            print(f"Resuming existing project at {target}. Verify its own saved Studio place before editing.")
+            print("Use pipeline.py next with this project to resume its production work.")
+            return target
+        folder = target / "builds"
+        if folder.exists() and not plain_dir(folder):
+            raise StudioError("The project's builds path must be a regular directory.")
+        revisions = sorted(folder.glob("Forge-*.rbxlx"))
+        if revisions:
+            if any(not plain_file(path) for path in revisions):
+                raise StudioError("A managed place revision is no longer a regular local file.")
+            print(json.dumps({"project": str(target), "state": "resume",
+                              "places": [str(path) for path in revisions],
+                              "next": "Read the current pipeline and verify the chosen saved place before editing."},
+                             indent=2), flush=True)
+            if args.reopen and not args.no_open:
+                if len(revisions) != 1:
+                    raise StudioError("Multiple revisions exist. Choose the intended saved place from the pipeline.")
+                launch_place(target / RECORDS, {"place": str(revisions[0])}, True)
+            return target
+    else:
+        create_project(target, idea, args.require, managed_place=True)
+    result = compose(target, target / RECORDS)
+    print(json.dumps({"project": str(target), **result}, indent=2), flush=True)
+    if not args.no_open:
+        launch_place(target / RECORDS, result, args.reopen)
+    return target
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -412,6 +484,22 @@ def main(argv=None):
     new.add_argument("--idea", required=True)
     new.add_argument("--out", required=True, help="New project directory under an existing parent")
     new.add_argument("--require", action="append", default=[], help="Explicit acceptance criterion; repeat as needed")
+    start = commands.add_parser("start", help="Start or resume one game idea and open its local Studio place")
+    start.add_argument("--idea", required=True)
+    start.add_argument("--out", help="Project folder; defaults to a private folder under games")
+    start.add_argument("--require", action="append", default=[])
+    start.add_argument("--no-open", action="store_true", help="Write the place without opening Studio")
+    start.add_argument("--reopen", action="store_true", help="Request another Studio instance for a previously opened revision")
+    start.add_argument("--codex", action="store_true", help="Continue in an interactive Codex CLI from a terminal")
+    build = commands.add_parser("compose", help="Build a fresh local place revision from this game's Luau sources")
+    build.add_argument("--project", required=True)
+    build.add_argument("--open", action="store_true", help="Open the resulting revision in Studio")
+    build.add_argument("--reopen", action="store_true", help="Open even if Studio already received this revision")
+    stage = commands.add_parser("stage", help="Make a private editing copy of an existing local Roblox place")
+    stage.add_argument("--project", required=True)
+    stage.add_argument("--from", dest="source", required=True, help="Original saved .rbxl or .rbxlx")
+    stage.add_argument("--open", action="store_true", help="Open the editing copy in Studio")
+    stage.add_argument("--reopen", action="store_true", help="Open even if Studio already received this editing copy")
     status = commands.add_parser("status", help="Show the available project records")
     status.add_argument("--project", required=True)
     assets = commands.add_parser("assets", help="Search offline and optionally record provisional selections")
@@ -427,13 +515,29 @@ def main(argv=None):
         if args.command == "new":
             print(f"Created project: {create_project(args.out, args.idea, args.require)}")
             print("Open the folder in Codex and start with AGENTS.md and game-forge/handoff.md.")
+        elif args.command == "start":
+            root = start_project(args)
+            if args.codex:
+                return launch_command(argparse.Namespace(project=root, build=True, dry_run=False))
+        elif args.command == "compose":
+            root, records, _ = project_paths(args.project)
+            result = compose(root, records)
+            print(json.dumps(result, indent=2), flush=True)
+            if args.open or args.reopen:
+                launch_place(records, result, args.reopen)
+        elif args.command == "stage":
+            root, records, _ = project_paths(args.project)
+            result = stage_place(root, args.source)
+            print(json.dumps(result, indent=2), flush=True)
+            if args.open or args.reopen:
+                launch_place(records, result, args.reopen)
         elif args.command == "status":
             status_command(args)
         elif args.command == "assets":
             assets_command(args)
         elif args.command == "launch":
             return launch_command(args)
-    except (StudioError, OSError, RuntimeError) as error:
+    except (StudioError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"Studio: {error}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
