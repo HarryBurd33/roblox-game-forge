@@ -4,6 +4,47 @@ Use this workflow when preparing a Roblox experience for public access, updating
 
 ## Prepare the exact candidate
 
+Before authoring, use the [originality review](../skills/roblox-game-forge/references/release-and-offers.md#before-committing-to-a-design)
+and the game brief. Repeat that comparison against the actual title, art,
+characters, code, sound, branding and promotional materials on this candidate.
+Record the evidence in the listing and asset rights reviews. Resolve reported
+rights issues and recheck current sources before any public handoff.
+
+The local inventory check applies to listed asset keys, detected asset IDs,
+assets with a Studio target, and rows marked `used`, `in use`, `shipping` or
+`published`. An unused catalog candidate can stay undecided. A used asset
+needs a creator, source, rights basis, date and upload decision. Record
+`yes` in `upload_authorized` for verified authorization. The checker also
+accepts `approved`, `authorized` and `true`, ignoring case and surrounding spaces.
+For reuse without an upload, use `not required` with a specific reason in
+`notes`. Verify the actual right to use the item separately. These fields
+document review and grant no authority to spend money or upload material.
+
+## Compare review packets
+
+For an update, establish which version actually went live. Preserve the
+associated local packet digest in the private handoff. For example, to inspect
+changes offline, replace `PRIOR_PACKET` with that 64-character digest.
+
+```sh
+python3 scripts/studio.py release --project "My Game" check --since PRIOR_PACKET --json
+```
+
+Version 2 receipts retain the relative file names and their hashes alongside
+fingerprints of QA, policy observations and the rule list. Inspect `added`,
+`modified` and `removed` and check all three status fields. A removed file may
+simply have left the review scope. Investigate missing evidence and live changes
+separately. An unavailable policy comparison keeps the preflight blocked.
+The same option works with `preflight` after its online refresh. It never
+reuses the old decision to approve a changed build.
+
+Version 0.7.0 changes the packet digest. Preserve older receipts. They lack
+input lists, so compare their original evidence manually and run a fresh
+review. The local digest detects inconsistent saved inputs. It cannot
+authenticate a human reviewer, monitor a live game, or establish legal clearance.
+
+## Run the review
+
 From this checkout, substitute the real project directory and the project-relative place path.
 
 ```sh

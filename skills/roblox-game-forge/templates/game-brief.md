@@ -25,6 +25,19 @@ Copy this template into the game's own records directory. Fill only relevant bra
 - Controls, camera and movement:
 - Objective, rules and constraints:
 
+## Originality and rights check
+
+Record the title and reference works actually considered. Compare the player
+goal with the new design. Identify confusingly similar branding or presentation
+and document the alternative selected. Keep unresolved material out of builds.
+
+| Element or reference | Player need | Original treatment or documented permission | Evidence and scope | Open issue or replacement |
+| --- | --- | --- | --- | --- |
+
+Identify the reviewer, date, intended audience and owner. Link used files to
+the asset inventory. For updates, include the prior release identifier and any
+notice, expiry, changed terms or new territory that requires another check.
+
 ## Decision ledger
 
 ### Confirmed decisions

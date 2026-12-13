@@ -88,6 +88,120 @@ class ReleaseTests(unittest.TestCase):
         self.put(release.REVIEW, self.review)
         self.assertTrue(any("ratings: record" in issue for issue in self.check()["issues"]))
 
+    def asset(self, **changes):
+        row = dict(asset_key="lamp", creator="Fixture", rights_basis="Original lighting texture by the team",
+                   source_url_or_path="https://example.invalid/lamp", studio_target_path="Workspace/Lamp",
+                   rights_checked_at=datetime.now(timezone.utc).date().isoformat(), upload_authorized="yes")
+        row.update(changes)
+        with (self.root / release.INVENTORY).open("w", newline="", encoding="utf-8") as stream:
+            out = csv.writer(stream)
+            out.writerow(studio.inventory_header())
+            out.writerow([row.get(k, "") for k in studio.inventory_header()])
+
+    def test_used_assets_require_an_explicit_upload_decision(self):
+        self.qa()
+        for state in ("", "unknown", "pending", "DENIED", "false", " N/A ", "no", "not required", "maybe"):
+            with self.subTest(state=state):
+                self.asset(upload_authorized=state)
+                snapshot = self.check()
+                result = release.check(self.root, reviewer="Fixture", expected_digest=snapshot["packet_sha256"])
+                self.assertEqual(result["status"], "blocked")
+                self.assertTrue(any("upload_authorized" in s for s in result["issues"]))
+                self.assertFalse(release.receipt_path(self.root, result["packet_sha256"]).exists())
+
+    def test_unused_candidates_and_existing_assets_with_documented_reuse(self):
+        self.qa()
+        self.asset(upload_authorized="pending", studio_target_path="", status="selected candidate")
+        self.attest()
+        self.asset(upload_authorized="Not required", notes="Existing approved reference, no new upload.",
+                   roblox_asset_id="234")
+        self.attest()
+        self.asset(upload_authorized="not required", notes="TBD", roblox_asset_id="234")
+        self.assertTrue(any("upload_authorized" in msg for msg in self.check()["issues"]))
+        self.asset(upload_authorized=" Approved ")
+        self.attest()
+
+    def test_listing_cannot_reuse_placeholder_rights_basis_or_unresolved_permission(self):
+        self.meta["asset_keys"] = ["lamp"]
+        self.put(release.META, self.meta)
+        self.asset(studio_target_path="", rights_basis="denied")
+        self.assertTrue(any("rights_basis" in msg for msg in self.check()["issues"]))
+        self.asset(studio_target_path="", upload_authorized="not sure")
+        self.assertTrue(any("upload_authorized" in msg for msg in self.check()["issues"]))
+
+    def test_compare_tracks_files_and_separates_missing_policy_evidence(self):
+        self.qa()
+        self.asset()
+        original = self.attest()
+        before = original["packet_sha256"]
+        self.assertEqual(release.check(self.root, since=before)["changes"]["modified"], [])
+        self.asset(upload_authorized="pending")
+        self.meta["listing_media"] = ["lamp.png"]
+        (self.root / "lamp.png").write_bytes(b"fixture")
+        self.put(release.META, self.meta)
+        changed = release.check(self.root, since=before)
+        self.assertEqual(changed["status"], "blocked")
+        delta = changed["changes"]
+        self.assertEqual(delta["added"], ["lamp.png"])
+        self.assertEqual(delta["modified"], sorted([release.META, release.INVENTORY]))
+        self.assertEqual(delta["removed"], [])
+        self.assertEqual(delta["policy_sources"], "unchanged")
+        self.assertEqual(delta["pipeline"], "unchanged")
+        self.assertTrue(any("upload_authorized" in s for s in changed["issues"]))
+        with patch.object(policy_sources, "verify_reviewed_sources", side_effect=ValueError("offline")):
+            self.assertEqual(release.check(self.root, since=before)["changes"]["policy_sources"], "unavailable")
+
+    def test_compare_rejects_invalid_old_and_altered_receipts_without_replacement(self):
+        self.qa()
+        before = self.attest()["packet_sha256"]
+        path = release.receipt_path(self.root, before)
+        prior = json.loads(path.read_text())
+        with self.assertRaises(ValueError):
+            release.check(self.root, since="../elsewhere")
+        for legacy in (True, False):
+            with self.subTest(legacy=legacy):
+                altered = json.loads(json.dumps(prior))
+                if legacy:
+                    altered.pop("inputs")
+                else:
+                    altered["inputs"]["files"][release.META] = "c" * 64
+                path.write_text(json.dumps(altered))
+                with self.assertRaises(ValueError):
+                    release.check(self.root, since=before)
+                self.assertEqual(json.loads(path.read_text()), altered)
+
+    def test_compare_cli_prints_changes_and_preserves_blockers(self):
+        self.qa()
+        first = self.attest()["packet_sha256"]
+        (self.root / self.notes).write_text("Revised review")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = release.main(["--project", str(self.root), "check", "--since", first, "--json"])
+        self.assertEqual(status, 1)
+        self.assertIn(self.notes, json.loads(out.getvalue())["changes"]["modified"])
+
+    def test_used_status_alone_counts_and_originality_prompt_survives_scaffolding(self):
+        self.asset(status="in use", studio_target_path="", upload_authorized="")
+        self.assertTrue(any("upload_authorized" in msg for msg in self.check()["issues"]))
+        brief = studio.project_files({"idea": "Grow a garden", "requirements": []})
+        self.assertIn("Originality and rights check", brief[Path("game-forge/brief.md")])
+        self.assertIn("originality and rights check", brief[Path("AGENTS.md")])
+
+    def test_new_receipt_omits_review_text_and_tracks_scope_reductions(self):
+        self.qa()
+        self.meta["listing_media"] = ["tile.png"]
+        (self.root / "tile.png").write_bytes(b"private media")
+        self.put(release.META, self.meta)
+        first = self.attest()["packet_sha256"]
+        raw = release.receipt_path(self.root, first).read_text()
+        for private in ("Inspected synthetic candidate.", "Carry fuel to the cabin.", "private media", str(self.root)):
+            self.assertNotIn(private, raw)
+        self.meta["listing_media"] = []
+        self.put(release.META, self.meta)
+        delta = release.check(self.root, since=first)["changes"]
+        self.assertEqual(delta["removed"], ["tile.png"])
+        self.assertTrue((self.root / "tile.png").is_file())
+
     def test_complete_and_every_mutable_input_invalidates(self):
         (self.root / "thumbnail.png").write_bytes(b"image fixture")
         self.meta["listing_media"] = ["thumbnail.png"]

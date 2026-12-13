@@ -62,6 +62,10 @@ and the IDs of any superseded requirements. The records do not grant new authori
 2. Keep the game original. Use a reference for functional or stylistic direction,
    and author distinct maps, characters, text, code, art, and sound. Prefer simple
    locally authored placeholders when an external asset adds avoidable work.
+   Record the originality and rights check in the brief before using references.
+   Flag unresolved branding, asset permissions or reuse terms and use original
+   alternatives. For a public update, compare the candidate with the actual
+   release and reassess reported concerns before the new preflight.
 3. Keep editable local code and setup in `src/` or record the actual source
    location in the handoff. For connected Studio work, inspect the available
    tools and verify the intended place with a harmless read before editing.
