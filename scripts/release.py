@@ -236,6 +236,10 @@ def metadata_rules(meta, problems):
     return required
 
 
+UNRESOLVED = {"", "unknown", "pending", "tbd", "unverified", "denied", "blocked",
+              "n/a", "none", "no", "false", "not authorized", "not verified", "not required"}
+
+
 def audit_inventory(root, meta, observed, review, problems):
     header = studio.inventory_header()
     rows = [dict(zip(header, row)) for row in studio.read_inventory(pipeline.local_path(root, INVENTORY), header)]
@@ -253,7 +257,8 @@ def audit_inventory(root, meta, observed, review, problems):
         problems.append(f"Place references rbxassetid://{asset_id}. Add it to {INVENTORY} and verify rights.")
     for row in rows:
         if (row["asset_key"] not in keys and row["roblox_asset_id"].strip() not in detected
-                and not row["studio_target_path"].strip()):
+                and not row["studio_target_path"].strip()
+                and row["status"].strip().casefold() not in {"used", "in use", "shipping", "published"}):
             continue
         source = row["source_url_or_path"].strip()
         if source and not urlsplit(source).scheme and not Path(source).is_absolute():
@@ -266,15 +271,18 @@ def audit_inventory(root, meta, observed, review, problems):
             if not found and (Path(source).suffix or row["source_kind"].strip().casefold() == "local file"):
                 problems.append(f"Used asset {row['asset_key']} refers to missing local source {source}.")
         for field in ("creator", "source_url_or_path", "rights_basis", "rights_checked_at"):
-            if row[field].strip().casefold() in {"", "unknown", "pending", "tbd", "unverified"}:
+            if row[field].strip().casefold() in UNRESOLVED:
                 problems.append(f"Used asset {row['asset_key']} needs verified {field}.")
         try:
             if date.fromisoformat(row["rights_checked_at"]) > datetime.now(timezone.utc).date():
                 raise ValueError
         except ValueError:
             problems.append(f"Record a valid rights check date (YYYY-MM-DD) for {row['asset_key']}.")
-        if row["upload_authorized"].strip().casefold() in {"no", "denied", "not authorized"}:
-            problems.append(f"Resolve denied upload permission for used asset {row['asset_key']}.")
+        permission = row["upload_authorized"].strip().casefold()
+        reuse = permission == "not required" and row["notes"].strip().casefold() not in UNRESOLVED
+        if permission not in {"yes", "approved", "authorized", "true"} and not reuse:
+            problems.append(f"Resolve upload_authorized for used asset {row['asset_key']}. "
+                            "Record verified permission, or 'not required' with the reason in notes.")
     return local_sources
 
 
@@ -331,7 +339,33 @@ def receipt_path(root, digest):
     return root / studio.RECORDS / "release-attestations" / (digest + ".json")
 
 
-def check(root, *, reviewer=None, expected_digest=None):
+def fingerprint(value):
+    return hashlib.sha256(pipeline.stable_json(value).encode("ascii")).hexdigest()
+
+
+def compare_inputs(root, prior, current):
+    """Compare a specific saved local review. Never infer which version shipped."""
+    if not isinstance(prior, str) or not re.fullmatch("[a-f0-9]{64}", prior):
+        raise ValueError("Use the full lowercase SHA-256 of a previous review packet for --since.")
+    path = receipt_path(root, prior).relative_to(root).as_posix()
+    decision = read_json(root, path)
+    before = decision.get("inputs")
+    if (not isinstance(before, dict) or before.get("version") != 2
+            or not isinstance(before.get("files"), dict) or set(before) != set(current)
+            or decision.get("packet_sha256") != prior or fingerprint(before) != prior
+            or not text(decision.get("reviewer")) or not text(decision.get("date"))):
+        raise ValueError("The previous receipt is incomplete, altered or predates input comparisons. "
+                         "Keep it and inspect the earlier evidence manually.")
+    a, b = before["files"], current["files"]
+    delta = {"since": prior, "added": sorted(b.keys() - a.keys()), "removed": sorted(a.keys() - b.keys()),
+             "modified": sorted(key for key in a.keys() & b.keys() if a[key] != b[key])}
+    for key in ("pipeline", "policy_sources", "rules"):
+        delta[key] = ("unavailable" if current[key] is None else
+                      "unchanged" if before[key] == current[key] else "changed")
+    return delta
+
+
+def check(root, *, reviewer=None, expected_digest=None, since=None):
     inspected = {}
     review = read_json(root, REVIEW, inspected)
     meta = read_json(root, META, inspected)
@@ -408,25 +442,34 @@ def check(root, *, reviewer=None, expected_digest=None):
     except (OSError, ValueError) as error:
         policies = None
         problems.append(f"Policy sources: {error}")
-    packet = {"files": files, "pipeline": qa_digest, "policy_sources": policies, "rules": RULES, "review": review}
-    digest = hashlib.sha256(pipeline.stable_json(packet).encode("ascii")).hexdigest()
+    # The checklist and listing are already hashed in files. Retain only relative
+    # file names and fingerprints, without duplicating observations or asset data.
+    packet = {"version": 2, "files": files, "pipeline": qa_digest,
+              "policy_sources": policies, "rules": fingerprint(RULES)}
+    digest = fingerprint(packet)
+    changes = compare_inputs(root, since, packet) if since is not None else None
     receipt = receipt_path(root, digest)
     if reviewer is not None and not problems:
         if digest != expected_digest or not text(reviewer):
             problems.append("Attestation requires the matching packet digest and the reviewer's name.")
         else:
+            data = json_bytes({"packet_sha256": digest, "reviewer": reviewer, "date": today, "inputs": packet})
+            if len(data) > pipeline.EVIDENCE_LIMIT:
+                raise ValueError("The review receipt exceeds the evidence reader limit. Group related records.")
             places.owned_dir(receipt.parent, create=True)
-            places.new_file(receipt, json_bytes({"packet_sha256": digest, "reviewer": reviewer, "date": today}))
+            places.new_file(receipt, data)
     if not problems:
         if os.path.lexists(receipt):
             decision = read_json(root, receipt.relative_to(root).as_posix())
-            if decision.get("packet_sha256") != digest or decision.get("date") != today or not text(decision.get("reviewer")):
+            if (decision.get("packet_sha256") != digest or decision.get("date") != today
+                    or decision.get("inputs") != packet or not text(decision.get("reviewer"))):
                 problems.append("Invalid packet attestation. Preserve the record and repeat review.")
         else:
             problems.append("Review these exact inputs, then run attest --for " + digest + " --reviewer NAME.")
     return {"status": "blocked" if problems else "local-review-current", "issues": problems,
             "packet_sha256": digest, "place": place, "place_sha256": place_hash,
-            "inspection": observed, "pipeline_revisions": revisions, "files": files, "policy_sources": policies}
+            "inspection": observed, "pipeline_revisions": revisions, "files": files, "policy_sources": policies,
+            **({"changes": changes} if changes is not None else {})}
 
 
 def main(argv=None):
@@ -438,7 +481,10 @@ def main(argv=None):
     for command, help_text in (("refresh", "Fetch current official policies"),
                                ("check", "Check local evidence against today's saved policy observations"),
                                ("preflight", "Refresh official policies and check the public handoff")):
-        sub.add_parser(command, help=help_text).add_argument("--json", action="store_true")
+        action = sub.add_parser(command, help=help_text)
+        action.add_argument("--json", action="store_true")
+        if command in {"check", "preflight"}:
+            action.add_argument("--since", help="Compare with a specific previous local review packet SHA-256")
     attest = sub.add_parser("attest", help="Record a named review of an exact complete packet")
     attest.add_argument("--for", dest="expected_digest", required=True, help="Reviewed packet SHA-256")
     attest.add_argument("--reviewer", required=True)
@@ -454,7 +500,8 @@ def main(argv=None):
             if args.command == "refresh":
                 print(json.dumps(refreshed, indent=2))
                 return 0
-        result = check(root, reviewer=getattr(args, "reviewer", None), expected_digest=getattr(args, "expected_digest", None))
+        result = check(root, reviewer=getattr(args, "reviewer", None),
+                       expected_digest=getattr(args, "expected_digest", None), since=getattr(args, "since", None))
         if args.command == "preflight":
             result["policy_changes"] = {key: refreshed[key] for key in ("added", "removed", "changed")}
     except ERRORS as error:
@@ -463,6 +510,14 @@ def main(argv=None):
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         print(result["status"])
+        if "changes" in result:
+            delta = result["changes"]
+            print("Changes since local review", delta["since"])
+            for key in ("added", "modified", "removed"):
+                for path in delta[key]:
+                    print(key, path)
+            for key in ("pipeline", "policy_sources", "rules"):
+                print(key, delta[key])
         for kind, urls in result.get("policy_changes", {}).items():
             for url in urls:
                 print(f"Policy {kind}: {url}")

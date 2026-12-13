@@ -6,6 +6,11 @@ The interviewer asks one consequential decision at a time, challenges vague mech
 
 ## Run your own Roblox production studio
 
+Start with the [originality check](skills/roblox-game-forge/references/release-and-offers.md#before-committing-to-a-design).
+Version 0.7.0 checks upload decisions for used assets and can
+[compare an updated candidate with an earlier local review](docs/release-review.md#compare-review-packets).
+It does not publish games, monitor accounts or certify legal compliance.
+
 **Open this checkout in Codex and send one original game idea.** Forge creates a private game folder and local Studio place, builds the game, tests it and returns a playable revision. [One-idea workflow](docs/one-idea.md) · [Feature-by-feature RoAutomation comparison](docs/roautomation-comparison.md)
 
 The project [instructions](AGENTS.md) route game ideas into the installed skill and a separate game workspace. New games stay in the ignored local `games/` folder unless you choose another destination. Give Codex a target platform, a first playable goal and any budget constraint. For example:
